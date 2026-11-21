@@ -37,7 +37,7 @@ import {
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { UserId } from 'src/auth/decorators/current-user.decorator';
 import { Roles } from 'src/auth/decorators/roles.decorator';
-import { AIFeature, SubscriptionTier, UserRole } from 'src/common/enums/enums';
+import { AIFeature, ExamType, SubscriptionTier, UserRole } from 'src/common/enums/enums';
 
 @ApiTags('AI Admin')
 @UseGuards(JwtAuthGuard)
@@ -139,17 +139,24 @@ export class AiAdminController {
   // ─── SYSTEM PROMPTS (matches SystemPromptEditor.tsx) ───────────────────────
 
   @Get('prompts/:feature')
-  @ApiOperation({ summary: 'List prompt version history for a feature' })
+  @ApiOperation({
+    summary:
+      'List prompt version history for a feature (all exams, or one exam via ?examType=)',
+  })
   @ApiParam({ name: 'feature', enum: AIFeature })
+  @ApiQuery({ name: 'examType', enum: ExamType, required: false })
   @ApiResponse({ status: 200, description: 'Prompts retrieved' })
-  listPrompts(@Param('feature') feature: AIFeature) {
-    return this.promptService.listForFeature(feature);
+  listPrompts(
+    @Param('feature') feature: AIFeature,
+    @Query('examType') examType?: ExamType,
+  ) {
+    return this.promptService.listForFeature(feature, examType);
   }
 
   @Post('prompts')
   @ApiOperation({
     summary:
-      'Create a new prompt version for a feature (auto-activates unless activate=false)',
+      'Create a new prompt version for a feature, optionally for one exam body via examType (auto-activates unless activate=false)',
   })
   @ApiResponse({ status: 201, description: 'Prompt created' })
   createPrompt(@UserId() adminId: string, @Body() dto: CreateSystemPromptDto) {

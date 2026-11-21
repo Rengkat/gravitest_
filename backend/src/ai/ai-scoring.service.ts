@@ -18,6 +18,7 @@ import { EntitlementsService } from 'src/entitlements/entitlements.service';
 import { Question } from 'src/questions/entities/question.entity';
 import { AiSettingsService } from './ai-settings.service';
 import { QuestionsService } from 'src/questions/questions.service';
+import { PromptContext } from './exam-profiles';
 
 // NOTE: the fixed 0.65 threshold that used to live here is now a live,
 // admin-editable setting — see AiSettingsService.autoFlagThreshold and
@@ -70,17 +71,28 @@ export class AiScoringService {
     // trusting the frontend to pass it, so this can never go stale or
     // be spoofed.
     let passageText: string | null = null;
+    // Exam body / subject / year drive which prompt is used. The question wins over anything the
+    // client sent; the DTO values only cover scoring with no questionId.
+    let promptCtx: PromptContext = { examType: dto.examType, subject: dto.subject };
     if (dto.questionId) {
       try {
         const question = await this.questionsService.findOne(dto.questionId);
         passageText = question?.passage?.passageText ?? null;
+        if (question) {
+          promptCtx = {
+            examType: question.examType,
+            subject: question.subject,
+            year: question.year,
+            candidateType: question.candidateType,
+          };
+        }
       } catch {
         // Question lookup failing shouldn't block scoring — it just means
         // no passage context gets added to the prompt this time.
       }
     }
 
-    const basePrompt = await this.promptService.getActivePrompt(feature);
+    const basePrompt = await this.promptService.getActivePrompt(feature, promptCtx);
     const systemPrompt = this.buildSystemPrompt(basePrompt, dto);
     const userContent = this.buildUserContent(dto, passageText);
     const hasDiagrams = !!dto.diagramImageUrls?.length;
@@ -322,17 +334,26 @@ export class AiScoringService {
     // itself, only the question text.
     let passageText: string | null = null;
     let officialExplanation: string | null = null;
+    let promptCtx: PromptContext = {};
     if (score.questionId) {
       try {
         const question = await this.questionsService.findOne(score.questionId);
         passageText = question?.passage?.passageText ?? null;
         officialExplanation = question?.explanations?.[0]?.text ?? null;
+        if (question) {
+          promptCtx = {
+            examType: question.examType,
+            subject: question.subject,
+            year: question.year,
+            candidateType: question.candidateType,
+          };
+        }
       } catch {
         // No passage context available — elaboration still works fine.
       }
     }
 
-    const basePrompt = await this.promptService.getActivePrompt(score.feature);
+    const basePrompt = await this.promptService.getActivePrompt(score.feature, promptCtx);
     const styleInstruction =
       'Cover (1) what they did correctly, (2) what is missing or wrong and why it matters, (3) how to ' +
       'improve, and (4) what a stronger answer would contain.';

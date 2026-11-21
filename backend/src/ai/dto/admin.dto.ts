@@ -11,7 +11,7 @@ import {
   Min,
 } from 'class-validator';
 import { PartialType } from '@nestjs/mapped-types';
-import { AIFeature, AIProvider, SubscriptionTier } from 'src/common/enums/enums';
+import { AIFeature, AIProvider, ExamType, SubscriptionTier } from 'src/common/enums/enums';
 import { PaginationDto } from 'src/common/pagination/pagination.dto';
 
 // ── Model registry ──────────────────────────────────────────────────────
@@ -85,6 +85,11 @@ export class CreateSystemPromptDto {
 
   @IsEnum(AIFeature)
   feature!: AIFeature;
+
+  // Omit for the general prompt; set to make this prompt apply to one exam body only.
+  @IsOptional()
+  @IsEnum(ExamType)
+  examType?: ExamType;
 
   @IsString()
   prompt!: string;

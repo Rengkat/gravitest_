@@ -1,4 +1,5 @@
-import { IsArray, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, Min, ValidateNested } from 'class-validator';
+import { IsArray, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, Min, ValidateNested } from 'class-validator';
+import { ExamType } from 'src/common/enums/enums';
 import { Type } from 'class-transformer';
 
 class RubricCriterionDto {
@@ -14,6 +15,16 @@ export class ScoreEssayDto {
   @IsOptional()
   @IsUUID()
   questionId?: string;
+
+  // Only needed when there is no questionId (e.g. free-form practice). When questionId is given the
+  // server reads the exam body and subject from the question itself, which is the source of truth.
+  @IsOptional()
+  @IsEnum(ExamType)
+  examType?: ExamType;
+
+  @IsOptional()
+  @IsString()
+  subject?: string;
 
   @IsString()
   questionText!: string;

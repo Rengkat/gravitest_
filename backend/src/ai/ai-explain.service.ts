@@ -26,6 +26,7 @@ import { SessionQuestion } from 'src/students/entities/session-questions.entity'
 import { StudentProfile } from 'src/students/entities/student-profile.entity';
 import { ExamMode, SessionStatus } from 'src/common/enums/enums';
 import { decideExplainAccess, type OpenSessionUse } from './utils/explain-access.util';
+import { PromptContext, learnerPhrase } from './exam-profiles';
 
 // How long "this student already used a free allowance on this exact
 // explanation" is remembered. Re-opening the same question inside this window
@@ -121,7 +122,14 @@ export class AiExplainService {
       }
     }
 
-    const basePrompt = await this.promptService.getActivePrompt(AIFeature.SABI_EXPLAIN);
+    // Exam-aware: the question carries its own exam body, subject, year and candidate stream.
+    const promptCtx: PromptContext = {
+      examType: question.examType,
+      subject: question.subject,
+      year: question.year,
+      candidateType: question.candidateType,
+    };
+    const basePrompt = await this.promptService.getActivePrompt(AIFeature.SABI_EXPLAIN, promptCtx);
     const userText = this.buildUserContent(question, dto.studentAnswerLabel, detailLevel, loaded);
 
     let result;
@@ -228,33 +236,25 @@ export class AiExplainService {
       .leftJoin('sq.studentAnswer', 'a')
       .where('sq.questionId = :questionId', { questionId })
       .andWhere('p.user_id = :userId', { userId })
-      .andWhere('s.status IN (:...statuses)', {
-        statuses: [SessionStatus.IN_PROGRESS, SessionStatus.COMPLETED, SessionStatus.SUBMITTED],
-      })
+      .andWhere('s.status = :status', { status: SessionStatus.IN_PROGRESS })
       .select('s.mode', 'mode')
-      .addSelect('s.status', 'status')
       .addSelect('a.id', 'answerId')
       .addSelect('s.startedAt', 'startedAt')
       .addSelect('s.allowedDurationSeconds', 'allowedDurationSeconds')
       .getRawMany<{
         mode: ExamMode;
-        status: SessionStatus;
         answerId: string | null;
         startedAt: Date;
         allowedDurationSeconds: number | null;
       }>();
 
-    // Only sessions still being taken can lock a question; a finished one proves the student has attempted it.
-    const hasFinishedAttempt = rows.some((r) => r.status !== SessionStatus.IN_PROGRESS);
-    const open: OpenSessionUse[] = rows
-      .filter((r) => r.status === SessionStatus.IN_PROGRESS)
-      .map((r) => ({
-        mode: r.mode === ExamMode.MOCK ? ('mock' as const) : ('practice' as const),
-        answered: !!r.answerId,
-        startedAt: r.startedAt,
-        allowedDurationSeconds: r.allowedDurationSeconds,
-      }));
-    const decision = decideExplainAccess(open, Date.now(), hasFinishedAttempt);
+    const open: OpenSessionUse[] = rows.map((r) => ({
+      mode: r.mode === ExamMode.MOCK ? 'mock' : 'practice',
+      answered: !!r.answerId,
+      startedAt: r.startedAt,
+      allowedDurationSeconds: r.allowedDurationSeconds,
+    }));
+    const decision = decideExplainAccess(open);
     if (!decision.allowed) {
       throw new ForbiddenException({ code: decision.reason, message: decision.message });
     }
@@ -325,7 +325,7 @@ export class AiExplainService {
       'The "explanation on file" (when present) is the official, authoritative explanation. Build on it: ' +
         'never contradict it, never change the correct answer, and do not invent facts it does not support. ' +
         'Write in Markdown (short headings, numbered steps, bullet lists, **bold** key terms); put maths in \\( \\) or \\[ \\] LaTeX.',
-      'Keep the explanation encouraging and easy to follow for a Nigerian secondary school / JAMB student.',
+      `Keep the explanation encouraging and easy to follow for ${learnerPhrase({ examType: question.examType })}.`,
     ];
 
 

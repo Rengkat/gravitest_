@@ -44,11 +44,25 @@ export const MAX_IMAGES_PER_QUESTION = 8;
 const FETCH_TIMEOUT_MS = 15_000;
 
 /** Identify an image by its leading bytes — the server's Content-Type header is not trustworthy. */
-export function sniffImageMime(buf: Uint8Array): LoadedImage['mimeType'] | 'svg' | 'gif' | null {
+export function sniffImageMime(
+  buf: Uint8Array,
+): LoadedImage['mimeType'] | 'svg' | 'gif' | null {
   const b = Buffer.from(buf.subarray(0, 64));
-  if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
-  if (b.length >= 8 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
-  if (b.length >= 12 && b.subarray(0, 4).toString('ascii') === 'RIFF' && b.subarray(8, 12).toString('ascii') === 'WEBP') return 'image/webp';
+  if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff)
+    return 'image/jpeg';
+  if (
+    b.length >= 8 &&
+    b
+      .subarray(0, 8)
+      .equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+  )
+    return 'image/png';
+  if (
+    b.length >= 12 &&
+    b.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    b.subarray(8, 12).toString('ascii') === 'WEBP'
+  )
+    return 'image/webp';
   if (b.subarray(0, 3).toString('ascii') === 'GIF') return 'gif';
   const head = b.toString('utf8').trimStart().toLowerCase();
   if (head.startsWith('<svg') || head.startsWith('<?xml')) return 'svg';
@@ -110,9 +124,16 @@ export class AiImageService {
       refs.push({ label, url: u });
     };
     add('the question diagram', q.questionImageUrl);
-    add('the diagram that goes with the comprehension passage', q.passage?.passageImageUrl);
-    for (const o of q.options ?? []) add(`the image for option ${o.label}`, o.imageUrl);
-    add('the diagram in the official explanation', q.explanations?.[0]?.imageUrl);
+    add(
+      'the diagram that goes with the comprehension passage',
+      q.passage?.passageImageUrl,
+    );
+    for (const o of q.options ?? [])
+      add(`the image for option ${o.label}`, o.imageUrl);
+    add(
+      'the diagram in the official explanation',
+      q.explanations?.[0]?.imageUrl,
+    );
 
     if (refs.length > MAX_IMAGES_PER_QUESTION) {
       throw new AiImageError(
@@ -134,17 +155,33 @@ export class AiImageService {
     let res: Response;
     try {
       // Redirects are never followed: a redirect could point a trusted host at an internal address.
-      res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), headers: { Accept: 'image/*' } });
+      res = await fetch(url, {
+        redirect: 'manual',
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        headers: { Accept: 'image/*' },
+      });
     } catch (err) {
-      throw new AiImageError('image_unreachable', `Sabi couldn't load ${ref.label}. Please try again in a moment.`, `fetch failed for ${this.safe(url)}: ${(err as Error).message}`);
+      throw new AiImageError(
+        'image_unreachable',
+        `Sabi couldn't load ${ref.label}. Please try again in a moment.`,
+        `fetch failed for ${this.safe(url)}: ${(err as Error).message}`,
+      );
     }
     if (!res.ok) {
-      throw new AiImageError('image_unreachable', `Sabi couldn't load ${ref.label}. Please try again in a moment.`, `HTTP ${res.status} for ${this.safe(url)}`);
+      throw new AiImageError(
+        'image_unreachable',
+        `Sabi couldn't load ${ref.label}. Please try again in a moment.`,
+        `HTTP ${res.status} for ${this.safe(url)}`,
+      );
     }
 
     const declared = Number(res.headers.get('content-length') ?? 0);
     if (declared > MAX_IMAGE_BYTES) {
-      throw new AiImageError('image_too_large', `${cap(ref.label)} is too large for Sabi to read.`, `content-length ${declared} > ${MAX_IMAGE_BYTES} for ${this.safe(url)}`);
+      throw new AiImageError(
+        'image_too_large',
+        `${cap(ref.label)} is too large for Sabi to read.`,
+        `content-length ${declared} > ${MAX_IMAGE_BYTES} for ${this.safe(url)}`,
+      );
     }
     const bytes = await this.readCapped(res, ref);
 
@@ -156,7 +193,12 @@ export class AiImageService {
         `unsupported image format (${kind ?? 'unknown'}) for ${this.safe(url)}`,
       );
     }
-    return { ...ref, mimeType: kind, data: Buffer.from(bytes).toString('base64'), bytes: bytes.byteLength };
+    return {
+      ...ref,
+      mimeType: kind,
+      data: Buffer.from(bytes).toString('base64'),
+      bytes: bytes.byteLength,
+    };
   }
 
   private async readCapped(res: Response, ref: ImageRef): Promise<Uint8Array> {
@@ -170,7 +212,11 @@ export class AiImageService {
       total += value.byteLength;
       if (total > MAX_IMAGE_BYTES) {
         await reader.cancel();
-        throw new AiImageError('image_too_large', `${cap(ref.label)} is too large for Sabi to read.`, `body exceeded ${MAX_IMAGE_BYTES} bytes`);
+        throw new AiImageError(
+          'image_too_large',
+          `${cap(ref.label)} is too large for Sabi to read.`,
+          `body exceeded ${MAX_IMAGE_BYTES} bytes`,
+        );
       }
       chunks.push(value);
     }
@@ -186,28 +232,44 @@ export class AiImageService {
     try {
       url = new URL(raw);
     } catch {
-      throw new AiImageError('image_blocked', "Sabi can't use an image with an invalid address.", `invalid URL`);
+      throw new AiImageError(
+        'image_blocked',
+        "Sabi can't use an image with an invalid address.",
+        `invalid URL`,
+      );
     }
     const trusted = this.trustedHost();
     if (trusted && url.host === trusted) return url;
 
     if (url.protocol !== 'https:') {
-      throw new AiImageError('image_blocked', "Sabi can't load that image (it isn't served securely).", `blocked non-https URL ${this.safe(url)}`);
+      throw new AiImageError(
+        'image_blocked',
+        "Sabi can't load that image (it isn't served securely).",
+        `blocked non-https URL ${this.safe(url)}`,
+      );
     }
     // URL keeps the brackets around IPv6 literals ("[::1]"); isIP()/lookup() need them stripped.
     const host = url.hostname.replace(/^\[|\]$/g, '');
     const addresses = isIP(host)
       ? [host]
-      : (await lookup(host, { all: true }).catch(() => [])).map((a) => a.address);
+      : (await lookup(host, { all: true }).catch(() => [])).map(
+          (a) => a.address,
+        );
     if (addresses.length === 0 || addresses.some(isPrivateAddress)) {
-      throw new AiImageError('image_blocked', "Sabi can't load that image.", `blocked non-public address for ${this.safe(url)}`);
+      throw new AiImageError(
+        'image_blocked',
+        "Sabi can't load that image.",
+        `blocked non-public address for ${this.safe(url)}`,
+      );
     }
     return url;
   }
 
   private trustedHost(): string | null {
     try {
-      return this.storage.publicBaseUrl ? new URL(this.storage.publicBaseUrl).host : null;
+      return this.storage.publicBaseUrl
+        ? new URL(this.storage.publicBaseUrl).host
+        : null;
     } catch {
       return null;
     }

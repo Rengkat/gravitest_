@@ -254,13 +254,24 @@ export class AiRouterService {
 
     // Providers whose adapters actually send image bytes to the model, best first. Gemini is the product's
     // designated vision provider; Claude and OpenAI are fallbacks. Text-only vendors are never chosen here.
-    const VISION_PROVIDERS = [AIProvider.GOOGLE, AIProvider.ANTHROPIC, AIProvider.OPENAI];
+    const VISION_PROVIDERS = [
+      AIProvider.GOOGLE,
+      AIProvider.ANTHROPIC,
+      AIProvider.OPENAI,
+    ];
     const candidates = (
       await this.modelConfigRepository.find({
-        where: VISION_PROVIDERS.map((provider) => ({ provider, isActive: true })),
+        where: VISION_PROVIDERS.map((provider) => ({
+          provider,
+          isActive: true,
+        })),
         order: { avgLatencyMs: 'ASC' },
       })
-    ).sort((a, b) => VISION_PROVIDERS.indexOf(a.provider) - VISION_PROVIDERS.indexOf(b.provider));
+    ).sort(
+      (a, b) =>
+        VISION_PROVIDERS.indexOf(a.provider) -
+        VISION_PROVIDERS.indexOf(b.provider),
+    );
 
     if (!candidates.length) {
       throw new InternalServerErrorException(

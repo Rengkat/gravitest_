@@ -235,6 +235,7 @@ export class AiTutorService {
       feature: AIFeature.SABI_TUTOR,
       title: dto.message.slice(0, 60),
       subject: dto.subject ?? null,
+      examType: dto.examType ?? null,
       status: AIConversationStatus.ACTIVE,
       lastActivityAt: new Date(),
     });
@@ -245,7 +246,11 @@ export class AiTutorService {
     conversation: AiConversation,
     dto: SendMessageDto,
   ): Promise<string> {
-    const base = await this.promptService.getActivePrompt(AIFeature.SABI_TUTOR);
+    // Only the exam body goes into the prompt context: the subject is already added below as
+    // "Subject focus", so passing it too would just repeat it.
+    const base = await this.promptService.getActivePrompt(AIFeature.SABI_TUTOR, {
+      examType: dto.examType ?? conversation.examType,
+    });
     const parts = [base];
 
     if (dto.subject ?? conversation.subject)
