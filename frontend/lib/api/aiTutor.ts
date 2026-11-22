@@ -31,6 +31,8 @@ export interface SendMessagePayload {
   difficulty?: TutorDifficulty;
   style?: TutorResponseStyle;
   pidgin?: boolean;
+  /** The exam the student is preparing for (waec, jamb, ican, ...). Omit for "no particular exam". */
+  examType?: string;
 }
 
 export async function sendTutorMessage(payload: SendMessagePayload) {

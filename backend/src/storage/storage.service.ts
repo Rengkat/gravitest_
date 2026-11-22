@@ -20,7 +20,8 @@ export type LibraryStorageFolder =
   | 'avatars'
   | 'question-images'
   | 'discussion-images'
-  | 'previews';
+  | 'previews'
+  | 'video-audio';
 
 export interface UploadResult {
   key: string;
@@ -58,6 +59,9 @@ const ALLOWED_MIME_TYPES: Record<LibraryStorageFolder, string[]> = {
   // Never client-uploaded, but validated the same way everything else
   // going through uploadBuffer() is.
   previews: ['video/mp4', 'audio/mp4', 'application/pdf'],
+  // Narration clips for Sabi Video, generated server-side by a text-to-speech provider. Never client-uploaded
+  // (it is not in the presign allowlist).
+  'video-audio': ['audio/mpeg'],
 };
 
 const MAX_BYTES_PER_FOLDER: Record<LibraryStorageFolder, number> = {
@@ -73,6 +77,7 @@ const MAX_BYTES_PER_FOLDER: Record<LibraryStorageFolder, number> = {
   // should never legitimately be this big — a generous ceiling that still
   // catches a runaway/misconfigured preview job before it lands in R2.
   previews: 150 * 1024 * 1024, // 150MB
+  'video-audio': 5 * 1024 * 1024, // 5MB — one or two spoken sentences is a few hundred KB at most
 };
 
 export class InvalidUploadError extends Error {}
@@ -158,9 +163,17 @@ export class StorageService {
    * link (tracking pixels, hotlinked content, javascript: and data: URLs).
    */
   isOwnedUrl(url: string, folder: LibraryStorageFolder): boolean {
-    if (typeof url !== 'string' || url.includes('..') || /\s/.test(url)) return false;
+    if (typeof url !== 'string' || url.includes('..') || /\s/.test(url))
+      return false;
     const base = this.conf.publicBaseUrl?.replace(/\/$/, '');
-    return base ? url.startsWith(`${base}/${folder}/`) : url.startsWith(`${folder}/`);
+    return base
+      ? url.startsWith(`${base}/${folder}/`)
+      : url.startsWith(`${folder}/`);
+  }
+
+  /** True when files are served from a public base URL (R2_PUBLIC_BASE_URL) — i.e. a returned URL is playable. */
+  hasPublicUrl(): boolean {
+    return !!this.conf.publicBaseUrl;
   }
 
   private publicUrlFor(key: string): string {

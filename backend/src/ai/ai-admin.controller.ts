@@ -3,6 +3,9 @@ import {
   Controller,
   Delete,
   Get,
+  BadGatewayException,
+  Header,
+  StreamableFile,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -20,6 +23,15 @@ import {
 
 import { AiAdminService } from './ai-admin.service';
 import { AiPromptService } from './ai-prompt.service';
+import { AiVideoService } from './ai-video.service';
+import { AiVoiceService } from './ai-voice.service';
+import { AiTtsService } from './ai-tts.service';
+import { TtsError } from './tts/tts.types';
+import {
+  CreateVoicePresetDto,
+  PreviewVoiceDto,
+  UpdateVoicePresetDto,
+} from './dto/voice.dto';
 import { AiRateLimitService } from './ai-rate-limit.service';
 import { AiSettingsService } from './ai-settings.service';
 import {
@@ -37,7 +49,12 @@ import {
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { UserId } from 'src/auth/decorators/current-user.decorator';
 import { Roles } from 'src/auth/decorators/roles.decorator';
-import { AIFeature, ExamType, SubscriptionTier, UserRole } from 'src/common/enums/enums';
+import {
+  AIFeature,
+  ExamType,
+  SubscriptionTier,
+  UserRole,
+} from 'src/common/enums/enums';
 
 @ApiTags('AI Admin')
 @UseGuards(JwtAuthGuard)
@@ -49,6 +66,9 @@ export class AiAdminController {
     private readonly promptService: AiPromptService,
     private readonly rateLimitService: AiRateLimitService,
     private readonly settingsService: AiSettingsService,
+    private readonly videoService: AiVideoService,
+    private readonly voiceService: AiVoiceService,
+    private readonly ttsService: AiTtsService,
   ) {}
 
   // ─── GLOBAL AI SETTINGS (matches the AI Settings page) ─────────────────
@@ -279,5 +299,112 @@ export class AiAdminController {
   @ApiResponse({ status: 200, description: 'Rubric deleted' })
   deleteRubric(@Param('id', ParseUUIDPipe) id: string) {
     return this.adminService.deleteRubric(id);
+  }
+
+  // ─── SABI VIDEO LESSONS ────────────────────────────────────────────────────
+
+  @Delete('video-lessons/:questionId')
+  @ApiOperation({
+    summary:
+      'Discard the cached Sabi Video lesson for a question; the next student to open it regenerates it (use after fixing the question or the prompt, or if a lesson is wrong)',
+  })
+  @ApiParam({ name: 'questionId', type: String })
+  @ApiResponse({ status: 200, description: '{ deleted: boolean }' })
+  discardVideoLesson(@Param('questionId', ParseUUIDPipe) questionId: string) {
+    return this.videoService.invalidate(questionId);
+  }
+
+  // ─── SABI VIDEO VOICES ─────────────────────────────────────────────────────
+
+  @Get('voices/status')
+  @ApiOperation({
+    summary:
+      'Which voice providers have an API key, whether narration audio has somewhere public to be served from, and the built-in OpenAI voices',
+  })
+  voiceStatus() {
+    return this.ttsService.status();
+  }
+
+  @Get('voices/elevenlabs')
+  @ApiOperation({
+    summary:
+      "List the voices on the configured ElevenLabs account (including the admin's own cloned/custom voices)",
+  })
+  listElevenLabsVoices() {
+    return this.speech(() => this.ttsService.listElevenLabsVoices());
+  }
+
+  @Get('voices')
+  @ApiOperation({ summary: 'List narration voice presets' })
+  listVoices() {
+    return this.voiceService.list();
+  }
+
+  @Post('voices')
+  @ApiOperation({
+    summary:
+      'Add a narration voice. Omit examType for a voice used for every exam; the first voice in a scope becomes its default.',
+  })
+  createVoice(@Body() dto: CreateVoicePresetDto) {
+    return this.voiceService.create(dto);
+  }
+
+  @Patch('voices/:id')
+  @ApiOperation({
+    summary:
+      'Edit a narration voice (existing lessons are re-narrated lazily with the new settings)',
+  })
+  updateVoice(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateVoicePresetDto,
+  ) {
+    return this.voiceService.update(id, dto);
+  }
+
+  @Post('voices/:id/default')
+  @ApiOperation({ summary: 'Make this voice the default for its exam scope' })
+  setDefaultVoice(@Param('id', ParseUUIDPipe) id: string) {
+    return this.voiceService.setDefault(id);
+  }
+
+  @Delete('voices/:id')
+  @ApiOperation({
+    summary:
+      'Delete a narration voice (lessons fall back to the next default, or the browser voice)',
+  })
+  removeVoice(@Param('id', ParseUUIDPipe) id: string) {
+    return this.voiceService.remove(id);
+  }
+
+  @Post('voices/preview')
+  @Header('Content-Type', 'audio/mpeg')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'Hear a voice: synthesises a short sample (nothing is saved)',
+  })
+  async previewVoice(@Body() dto: PreviewVoiceDto) {
+    const { audio } = await this.speech(() =>
+      this.ttsService.synthesize(
+        {
+          provider: dto.provider,
+          voiceId: dto.voiceId,
+          model: dto.model,
+          speed: dto.speed,
+        },
+        dto.text?.trim() ||
+          "Hello! I'm Sabi. Let's work through this one step at a time, and you'll see it's easier than it looks.",
+      ),
+    );
+    return new StreamableFile(audio);
+  }
+
+  /** A provider problem (bad key, unknown voice id, quota) is shown to the admin as-is instead of a bare 500. */
+  private async speech<T>(run: () => Promise<T>): Promise<T> {
+    try {
+      return await run();
+    } catch (err) {
+      if (err instanceof TtsError) throw new BadGatewayException(err.message);
+      throw err;
+    }
   }
 }

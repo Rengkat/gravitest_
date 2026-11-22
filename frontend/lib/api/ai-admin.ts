@@ -5,7 +5,7 @@ import type { PaginatedResult } from "./notifications";
 
 export type AIFeature =
   | "sabi_tutor" | "sabi_explain" | "sabi_solve" | "sabi_quiz"
-  | "sabi_essay" | "sabi_translate" | "practice_scoring" | "exam_grading" | "feedback_generation";
+  | "sabi_essay" | "sabi_translate" | "sabi_video" | "practice_scoring" | "exam_grading" | "feedback_generation";
 
 export type AIProvider =
   | "openai"
@@ -107,6 +107,8 @@ export interface AiSystemPrompt {
   id: string;
   name: string;
   feature: AIFeature;
+  /** null = the general prompt for the feature; otherwise the exam body it is written for (waec, jamb, ...). */
+  examType: string | null;
   prompt: string;
   isActive: boolean;
   createdBy: string;
@@ -121,6 +123,8 @@ export async function listPrompts(feature: AIFeature): Promise<AiSystemPrompt[]>
 export async function createPrompt(payload: {
   name: string;
   feature: AIFeature;
+  /** Omit for the general prompt. */
+  examType?: string;
   prompt: string;
   activate?: boolean;
 }): Promise<AiSystemPrompt> {
@@ -130,6 +134,102 @@ export async function createPrompt(payload: {
 export async function activatePrompt(id: string): Promise<AiSystemPrompt> {
   const { data } = await apiClient.patch(`/ai/admin/prompts/${id}/activate`);
   return data;
+}
+
+// ── Sabi Video narration voices ────────────────────────────────────────────
+
+export type VoiceProvider = "openai" | "elevenlabs";
+
+export interface VoicePreset {
+  id: string;
+  name: string;
+  provider: VoiceProvider;
+  /** OpenAI: a voice name. ElevenLabs: the voice ID (including a cloned/custom voice's). */
+  voiceId: string;
+  model: string | null;
+  speed: number;
+  /** null = every exam. */
+  examType: string | null;
+  isDefault: boolean;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VoiceStatus {
+  providers: Record<VoiceProvider, boolean>;
+  /** Audio is served from the public R2 URL; without it no server voice can be used. */
+  storagePublic: boolean;
+  openaiVoices: string[];
+}
+
+export interface ElevenLabsVoice {
+  voiceId: string;
+  name: string;
+  category: string | null;
+  accent: string | null;
+  description: string | null;
+  previewUrl: string | null;
+}
+
+export interface VoiceDraft {
+  provider: VoiceProvider;
+  voiceId: string;
+  model?: string;
+  speed?: number;
+}
+
+export async function getVoiceStatus(): Promise<VoiceStatus> {
+  const { data } = await apiClient.get("/ai/admin/voices/status");
+  return data;
+}
+export async function listVoicePresets(): Promise<VoicePreset[]> {
+  const { data } = await apiClient.get("/ai/admin/voices");
+  return data;
+}
+export async function listElevenLabsVoices(): Promise<ElevenLabsVoice[]> {
+  const { data } = await apiClient.get("/ai/admin/voices/elevenlabs");
+  return data;
+}
+export async function createVoicePreset(
+  payload: VoiceDraft & { name: string; examType?: string; isActive?: boolean; makeDefault?: boolean },
+): Promise<VoicePreset> {
+  const { data } = await apiClient.post("/ai/admin/voices", payload);
+  return data;
+}
+export async function updateVoicePreset(
+  id: string,
+  patch: Partial<VoiceDraft & { name: string; isActive: boolean }>,
+): Promise<VoicePreset> {
+  const { data } = await apiClient.patch(`/ai/admin/voices/${id}`, patch);
+  return data;
+}
+export async function setDefaultVoicePreset(id: string): Promise<VoicePreset> {
+  const { data } = await apiClient.post(`/ai/admin/voices/${id}/default`);
+  return data;
+}
+export async function deleteVoicePreset(id: string): Promise<void> {
+  await apiClient.delete(`/ai/admin/voices/${id}`);
+}
+
+/** Synthesises a short sample so the admin can hear a voice before saving it. Nothing is stored. */
+export async function previewVoice(payload: VoiceDraft & { text?: string }): Promise<Blob> {
+  try {
+    const { data } = await apiClient.post("/ai/admin/voices/preview", payload, { responseType: "blob" });
+    return data as Blob;
+  } catch (err) {
+    // With responseType "blob" an error body arrives as a Blob too; unwrap its JSON message for the admin.
+    const body = (err as { response?: { data?: unknown } })?.response?.data;
+    if (typeof Blob !== "undefined" && body instanceof Blob) {
+      try {
+        const parsed = JSON.parse(await body.text()) as { message?: unknown };
+        if (typeof parsed.message === "string") throw new Error(parsed.message);
+      } catch (inner) {
+        if (inner instanceof Error && inner.message && !(inner instanceof SyntaxError)) throw inner;
+      }
+    }
+    throw err;
+  }
 }
 
 // ── Rate limits ───────────────────────────────────────────────────────────

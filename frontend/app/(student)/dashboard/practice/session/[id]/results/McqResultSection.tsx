@@ -8,6 +8,7 @@ import RichContent from "@/Components/content/RichContent";
 import MathText from "@/Components/content/MathText";
 import QuestionImage from "@/Components/content/QuestionImage";
 import ExplainWithAiButton from "@/Components/shared/ExplainWithAiButton";
+import SabiVideoButton from "@/Components/video/SabiVideoButton";
 import QuestionDiscussion from "@/Components/discussion/QuestionDiscussion";
 import { explainMcqQuestion } from "@/lib/api/aiExplain";
 
@@ -173,7 +174,7 @@ export default function McqResultSection({ showScores, correct, total, percentag
           </div>
 
           {activeData.question.questionId && (
-            <div className="mt-3">
+            <div className="mt-3 flex flex-wrap items-center gap-2">
               <ExplainWithAiButton
                 key={activeKey}
                 questionText={activeData.question.text}
@@ -183,6 +184,12 @@ export default function McqResultSection({ showScores, correct, total, percentag
                   (await explainMcqQuestion(activeData.question.questionId!, activeData.selected ?? undefined, "standard"))
                     .explanation
                 }
+              />
+              <SabiVideoButton
+                key={`video-${activeKey}`}
+                questionId={activeData.question.questionId}
+                questionText={activeData.question.text}
+                imageUrl={activeData.question.questionImageUrl ?? undefined}
               />
             </div>
           )}

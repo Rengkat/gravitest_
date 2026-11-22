@@ -12,6 +12,7 @@ import {
   BookOpen,
   Loader2,
   Info,
+  Clapperboard,
 } from "lucide-react";
 import Link from "next/link";
 import * as aiAdminApi from "@/lib/api/ai-admin";
@@ -22,15 +23,41 @@ import { extractErrorMessage } from "@/lib/api/client";
 // model/temperature/maxTokens values are all real, from
 // AiFeatureModelMapping (src/ai/entities/ai-feature-model-mapping.entity.ts).
 const FEATURE_META: Record<AIFeature, { name: string; description: string; icon: any }> = {
-  sabi_tutor: { name: "Sabi Tutor", description: "Interactive AI tutoring sessions", icon: MessageSquare },
+  sabi_tutor: {
+    name: "Sabi Tutor",
+    description: "Interactive AI tutoring sessions",
+    icon: MessageSquare,
+  },
   sabi_explain: { name: "Sabi Explain", description: "On-demand MCQ explanations", icon: Brain },
   sabi_solve: { name: "Sabi Solve", description: "Step-by-step problem solving", icon: Target },
   sabi_quiz: { name: "Sabi Quiz", description: "AI-generated practice quizzes", icon: BookOpen },
   sabi_essay: { name: "Sabi Essay", description: "Essay/theory writing help", icon: GraduationCap },
-  sabi_translate: { name: "Sabi Translate", description: "Pidgin/local-language translation", icon: MessageSquare },
-  practice_scoring: { name: "Practice Scoring", description: "AI essay/theory scoring in practice mode", icon: CheckCircle },
-  exam_grading: { name: "Exam Grading", description: "AI essay/theory scoring in exam mode", icon: CheckCircle },
-  feedback_generation: { name: "Feedback Generation", description: "Automated feedback on answers", icon: MessageSquare },
+  sabi_translate: {
+    name: "Sabi Translate",
+    description: "Pidgin/local-language translation",
+    icon: MessageSquare,
+  },
+  sabi_video: {
+    name: "Sabi Video",
+    description:
+      "Animated whiteboard lesson scripts (structured JSON — give it a model with generous max tokens)",
+    icon: Clapperboard,
+  },
+  practice_scoring: {
+    name: "Practice Scoring",
+    description: "AI essay/theory scoring in practice mode",
+    icon: CheckCircle,
+  },
+  exam_grading: {
+    name: "Exam Grading",
+    description: "AI essay/theory scoring in exam mode",
+    icon: CheckCircle,
+  },
+  feedback_generation: {
+    name: "Feedback Generation",
+    description: "Automated feedback on answers",
+    icon: MessageSquare,
+  },
 };
 
 export function AIConfigPanel() {
@@ -105,7 +132,9 @@ export function AIConfigPanel() {
         </p>
       </div>
 
-      <div className="bg-white rounded-2xl border p-6" style={{ borderColor: "rgba(30,80,50,0.08)" }}>
+      <div
+        className="bg-white rounded-2xl border p-6"
+        style={{ borderColor: "rgba(30,80,50,0.08)" }}>
         <div className="flex items-center gap-3 mb-6">
           <div className="w-10 h-10 rounded-xl bg-green-100 flex items-center justify-center">
             <Power size={20} className="text-green-800" />
@@ -134,7 +163,9 @@ export function AIConfigPanel() {
                   <div>
                     <div className="text-[13px] font-semibold text-green-900">{meta.name}</div>
                     <div className="text-[11px] text-text-muted">
-                      {mapping ? meta.description : "Not configured — set a model on the Models page first"}
+                      {mapping
+                        ? meta.description
+                        : "Not configured — set a model on the Models page first"}
                     </div>
                   </div>
                 </div>
@@ -162,7 +193,9 @@ export function AIConfigPanel() {
       <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-3">
         <AlertTriangle size={18} className="text-amber-600 shrink-0 mt-0.5" />
         <div>
-          <div className="text-[12px] font-semibold text-amber-800">Changes take effect immediately</div>
+          <div className="text-[12px] font-semibold text-amber-800">
+            Changes take effect immediately
+          </div>
           <div className="text-[11px] text-amber-700">
             Disabling a feature affects every user currently using it — no confirmation prompt, no
             rollout delay.

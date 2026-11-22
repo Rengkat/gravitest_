@@ -5,6 +5,7 @@ import { Save, Copy, RefreshCw, History, AlertCircle, FileText, XCircle, Loader2
 import * as aiAdminApi from "@/lib/api/ai-admin";
 import type { AiSystemPrompt, AIFeature } from "@/lib/api/ai-admin";
 import { extractErrorMessage } from "@/lib/api/client";
+import { EXAM_GROUPS } from "@/lib/constants/exam-types";
 
 const FEATURE_OPTIONS: { value: AIFeature; label: string }[] = [
   { value: "sabi_tutor", label: "Sabi Tutor" },
@@ -12,6 +13,7 @@ const FEATURE_OPTIONS: { value: AIFeature; label: string }[] = [
   { value: "sabi_solve", label: "Sabi Solve" },
   { value: "sabi_quiz", label: "Sabi Quiz" },
   { value: "sabi_essay", label: "Sabi Essay" },
+  { value: "sabi_video", label: "Sabi Video" },
   { value: "practice_scoring", label: "Practice Scoring" },
   { value: "exam_grading", label: "Exam Grading" },
 ];
@@ -22,6 +24,9 @@ interface Props {
 
 export function SystemPromptEditor({ onSave }: Props) {
   const [feature, setFeature] = useState<AIFeature>("sabi_tutor");
+  // "" = the general prompt (every exam). Otherwise a prompt written for ONE exam body, which replaces the
+  // general one for that exam only.
+  const [examType, setExamType] = useState("");
   const [versions, setVersions] = useState<AiSystemPrompt[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -32,14 +37,15 @@ export function SystemPromptEditor({ onSave }: Props) {
   const [name, setName] = useState("");
   const [prompt, setPrompt] = useState("");
 
-  const load = useCallback(async (f: AIFeature) => {
+  const load = useCallback(async (f: AIFeature, exam: string) => {
     setLoading(true);
     setError(null);
     try {
-      const list = await aiAdminApi.listPrompts(f);
+      // The server returns every prompt for the feature; this editor shows one scope at a time.
+      const list = (await aiAdminApi.listPrompts(f)).filter((v) => (v.examType ?? "") === exam);
       setVersions(list);
       const active = list.find((v) => v.isActive) ?? list[0];
-      setName(active?.name ?? `${f} prompt v1`);
+      setName(active?.name ?? `${f} ${exam || "general"} prompt v1`);
       setPrompt(active?.prompt ?? "");
     } catch (err) {
       setError(extractErrorMessage(err));
@@ -49,14 +55,20 @@ export function SystemPromptEditor({ onSave }: Props) {
   }, []);
 
   useEffect(() => {
-    load(feature);
-  }, [feature, load]);
+    load(feature, examType);
+  }, [feature, examType, load]);
 
   const handleSave = async () => {
     setSaving(true);
     setError(null);
     try {
-      const created = await aiAdminApi.createPrompt({ name, feature, prompt, activate: true });
+      const created = await aiAdminApi.createPrompt({
+        name,
+        feature,
+        prompt,
+        activate: true,
+        ...(examType ? { examType } : {}),
+      });
       setVersions((prev) => [created, ...prev.map((v) => ({ ...v, isActive: false }))]);
       onSave?.(prompt, name);
     } catch (err) {
@@ -130,6 +142,35 @@ export function SystemPromptEditor({ onSave }: Props) {
               </option>
             ))}
           </select>
+        </div>
+
+        {/* Exam scope */}
+        <div className="mb-4">
+          <label htmlFor="prompt-exam-scope" className="block text-[12px] font-semibold text-green-900 mb-2">
+            Applies to
+          </label>
+          <select
+            id="prompt-exam-scope"
+            value={examType}
+            onChange={(e) => setExamType(e.target.value)}
+            className="w-full px-4 py-2 rounded-xl border border-gray-200 text-[14px] focus:outline-none focus:ring-2 focus:ring-green-500/30 bg-white">
+            <option value="">All exams (general prompt)</option>
+            {EXAM_GROUPS.map((g) => (
+              <optgroup key={g.label} label={g.label}>
+                {g.options.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label} only
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <p className="mt-1.5 text-[11.5px] text-text-muted">
+            {examType
+              ? "A prompt for one exam replaces the general prompt for questions from that exam. Leave it empty to keep Sabi's built-in tuning for it."
+              : "Used for every exam that has no prompt of its own. Sabi still adds the exam's own guidance automatically."}{" "}
+            You can use <code>{"{{exam}}"}</code>, <code>{"{{subject}}"}</code> and <code>{"{{year}}"}</code> and they are filled in per question.
+          </p>
         </div>
 
         {loading ? (

@@ -17,6 +17,7 @@ import {
 import AIResultPanel from "@/app/(protected)/cbt/theory/components/AIResultPanel";
 import QuestionDiscussion from "@/Components/discussion/QuestionDiscussion";
 import ExplainWithAiButton from "@/Components/shared/ExplainWithAiButton";
+import SabiVideoButton from "@/Components/video/SabiVideoButton";
 import RichContent from "@/Components/content/RichContent";
 import MathText from "@/Components/content/MathText";
 import QuestionImage from "@/Components/content/QuestionImage";
@@ -276,7 +277,7 @@ export default function TheoryResultSection({
           )}
 
           {active.questionId && (
-            <div className="mt-4">
+            <div className="mt-4 flex flex-wrap items-center gap-2">
               {/* key = this question's id → its AI state is independent of every other question */}
               <ExplainWithAiButton
                 key={active.id}
@@ -286,6 +287,7 @@ export default function TheoryResultSection({
                   (await explainMcqQuestion(active.questionId!, undefined, "standard")).explanation
                 }
               />
+              <SabiVideoButton key={`video-${active.id}`} questionId={active.questionId} questionText={`${active.title}: ${active.questionText}`} />
             </div>
           )}
         </div>

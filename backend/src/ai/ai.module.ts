@@ -10,6 +10,9 @@ import { AiRateLimitConfig } from './entities/ai-rate-limit-config.entity';
 import { AiRubric } from './entities/ai-rubric.entity';
 import { AiSystemPrompt } from './entities/ai-system-prompt.entity';
 import { AiUsageLog } from './entities/ai-usage-log.entity';
+import { AiVideoLesson } from './entities/ai-video-lesson.entity';
+import { AiVideoAudio } from './entities/ai-video-audio.entity';
+import { AiVoicePreset } from './entities/ai-voice-preset.entity';
 import { AiSettings } from './entities/ai-settings.entity';
 import { AiProviderFactory } from './providers/ai-provider.factory';
 import { AiRouterService } from './ai-router.service';
@@ -18,6 +21,11 @@ import { AiRateLimitService } from './ai-rate-limit.service';
 import { AiTutorService } from './ai-tutor.service';
 import { AiScoringService } from './ai-scoring.service';
 import { AiExplainService } from './ai-explain.service';
+import { AiVideoService } from './ai-video.service';
+import { AiVideoAudioService } from './ai-video-audio.service';
+import { AiVoiceService } from './ai-voice.service';
+import { AiTtsService } from './ai-tts.service';
+import { StorageModule } from 'src/storage/storage.module';
 import { AiImageService } from './ai-image.service';
 import storageConfig from 'src/config/storageConfig';
 import { AiAdminService } from './ai-admin.service';
@@ -25,6 +33,7 @@ import { AiSettingsService } from './ai-settings.service';
 import { AiSeedService } from './ai-seed.service';
 import { AiAdminController } from './ai-admin.controller';
 import { AiExplainController } from './ai-explain.controller';
+import { AiVideoController } from './ai-video.controller';
 import { AiScoringController } from './ai-scoring.controller';
 import { AiTutorController } from './ai-tutor.controller';
 import { ConfigModule } from '@nestjs/config';
@@ -49,9 +58,13 @@ import { AdminAlertsModule } from 'src/admin-alerts/admin-alerts.module';
       AiRubric,
       AiSystemPrompt,
       AiUsageLog,
+      AiVideoLesson,
+      AiVideoAudio,
+      AiVoicePreset,
       AiSettings,
     ]),
     ConfigModule.forFeature(storageConfig),
+    StorageModule,
     SubscriptionsModule,
     EntitlementsModule,
     QuestionsModule,
@@ -62,6 +75,7 @@ import { AdminAlertsModule } from 'src/admin-alerts/admin-alerts.module';
   controllers: [
     AiAdminController,
     AiExplainController,
+    AiVideoController,
     AiScoringController,
     AiTutorController,
   ],
@@ -73,6 +87,10 @@ import { AdminAlertsModule } from 'src/admin-alerts/admin-alerts.module';
     AiTutorService,
     AiScoringService,
     AiExplainService,
+    AiVideoService,
+    AiVideoAudioService,
+    AiVoiceService,
+    AiTtsService,
     AiImageService,
     AiAdminService,
     AiSettingsService,

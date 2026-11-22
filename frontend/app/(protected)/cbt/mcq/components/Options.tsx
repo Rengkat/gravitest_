@@ -6,6 +6,7 @@ import RichContent from "@/Components/content/RichContent";
 import MathText from "@/Components/content/MathText";
 import QuestionImage from "@/Components/content/QuestionImage";
 import ExplainWithAiButton from "@/Components/shared/ExplainWithAiButton";
+import SabiVideoButton from "@/Components/video/SabiVideoButton";
 import { explainMcqQuestion } from "@/lib/api/aiExplain";
 import QuestionDiscussion from "@/Components/discussion/QuestionDiscussion";
 
@@ -165,13 +166,21 @@ const Options = ({
             )}
           </div>
 
-          <ExplainWithAiButton
-            key={currentQuestion.sessionQuestionId ?? currentQuestion.id}
-            questionText={currentQuestion.text}
-            imageUrl={currentQuestion.questionImageUrl ?? undefined}
-            request={requestExplanation}
-            label={currentQuestion.explanation ? "Explain more with Sabi" : "Explain with Sabi"}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <ExplainWithAiButton
+              key={currentQuestion.sessionQuestionId ?? currentQuestion.id}
+              questionText={currentQuestion.text}
+              imageUrl={currentQuestion.questionImageUrl ?? undefined}
+              request={requestExplanation}
+              label={currentQuestion.explanation ? "Explain more with Sabi" : "Explain with Sabi"}
+            />
+            <SabiVideoButton
+              key={`video-${currentQuestion.sessionQuestionId ?? currentQuestion.id}`}
+              questionId={questionId}
+              questionText={currentQuestion.text}
+              imageUrl={currentQuestion.questionImageUrl ?? undefined}
+            />
+          </div>
 
           {/* Only inside `showReveal` (practice, after the student has checked this question). Independent of the AI
               explanation above, and keyed by the underlying question so each question shows only its own thread. */}

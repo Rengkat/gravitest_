@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { Difficulty, ResponseStyle } from "@/types/ai-tutor";
+import { EXAM_GROUPS } from "@/lib/constants/exam-types";
 
 interface SettingsPanelProps {
   difficulty: Difficulty;
@@ -9,6 +10,9 @@ interface SettingsPanelProps {
   setStyle: (s: ResponseStyle) => void;
   pidgin: boolean;
   setPidgin: (p: boolean) => void;
+  /** Shown only when provided, so existing callers are unaffected. */
+  examType?: string;
+  setExamType?: (v: string) => void;
   onClose: () => void;
 }
 
@@ -19,6 +23,8 @@ export default function SettingsPanel({
   setStyle,
   pidgin,
   setPidgin,
+  examType,
+  setExamType,
   onClose,
 }: SettingsPanelProps) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -66,6 +72,34 @@ export default function SettingsPanel({
       </div>
 
       <div className="flex flex-col gap-3.5">
+        {/* Exam focus */}
+        {setExamType && (
+          <div>
+            <label
+              htmlFor="exam-select"
+              className="block text-[11px] font-bold text-text-muted tracking-[0.08em] uppercase font-mono mb-1.5">
+              Exam I&apos;m preparing for
+            </label>
+            <select
+              id="exam-select"
+              value={examType ?? ""}
+              onChange={(e) => setExamType(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg border-[1.5px] border-green-500/15 bg-white text-[13px] font-sans text-text-main outline-none cursor-pointer focus-visible:border-green-800 focus-visible:shadow-[0_0_0_3px_rgba(26,74,46,0.1)] transition-all">
+              <option value="">No particular exam</option>
+              {EXAM_GROUPS.map((g) => (
+                <optgroup key={g.label} label={g.label}>
+                  {g.options.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            <p className="mt-1 text-[11px] text-text-light">Sabi teaches the way this exam is set and marked.</p>
+          </div>
+        )}
+
         {/* Difficulty */}
         <div>
           <label

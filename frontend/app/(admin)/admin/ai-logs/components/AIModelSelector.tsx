@@ -28,6 +28,7 @@ const FEATURE_LABELS: Record<AIFeature, string> = {
   sabi_quiz: "Sabi Quiz",
   sabi_essay: "Sabi Essay",
   sabi_translate: "Sabi Translate",
+  sabi_video: "Sabi Video",
   practice_scoring: "Practice Scoring",
   exam_grading: "Exam Grading",
   feedback_generation: "Feedback Generation",

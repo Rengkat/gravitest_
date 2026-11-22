@@ -157,6 +157,9 @@ const MAPPING_SEED = [
   text(AIFeature.SABI_QUIZ, 1500, 0.6),
   text(AIFeature.SABI_ESSAY, 1500, 0.7),
   text(AIFeature.SABI_TRANSLATE, 800, 0.3),
+  // A lesson script is structured JSON with a narration line and a board line per step, so it needs
+  // far more headroom than a written explanation; a truncated script is unparseable and wasted.
+  text(AIFeature.SABI_VIDEO, 3500, 0.3),
   scoring(AIFeature.PRACTICE_SCORING, 1000, 0.2),
   scoring(AIFeature.EXAM_GRADING, 1000, 0.1),
   text(AIFeature.FEEDBACK_GENERATION, 800, 0.5),

@@ -23,6 +23,9 @@ interface ChatInputProps {
   setResponseStyle: (v: ResponseStyle) => void;
   pidgin: boolean;
   setPidgin: (v: boolean) => void;
+  // optional: the exam Sabi should teach towards
+  examType?: string;
+  setExamType?: (v: string) => void;
 }
 
 export default function ChatInput({
@@ -42,6 +45,8 @@ export default function ChatInput({
   setResponseStyle,
   pidgin,
   setPidgin,
+  examType,
+  setExamType,
 }: ChatInputProps) {
   const settingsBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -125,6 +130,8 @@ export default function ChatInput({
               setStyle={setResponseStyle}
               pidgin={pidgin}
               setPidgin={setPidgin}
+              examType={examType}
+              setExamType={setExamType}
               onClose={() => setSettingsOpen(false)}
             />
           )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { SUBJECTS } from "@/lib/constants/ai-tutor";
 import type { Difficulty, ResponseStyle, Subject } from "@/types/ai-tutor";
 import { useChat } from "./useChat";
@@ -12,13 +12,35 @@ import ChatMessages from "./ChatMessages";
 import QuickPrompts from "./QuickPrompts";
 import ChatInput from "./ChatInput";
 
+const EXAM_STORAGE_KEY = "sabi-tutor-exam";
+
 export default function AITutorClientPage() {
   const [selectedSubject, setSelectedSubject] = useState<Subject>("general");
   const [difficulty, setDifficulty] = useState<Difficulty>("intermediate");
   const [responseStyle, setResponseStyle] = useState<ResponseStyle>("detailed");
   const [pidgin, setPidgin] = useState(false);
+  // The exam the student is preparing for. Sabi adapts its teaching to it (WAEC marking-scheme habits,
+  // JAMB speed tricks, professional-exam register...). Remembered between visits.
+  const [examType, setExamTypeState] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      setExamTypeState(window.localStorage.getItem(EXAM_STORAGE_KEY) ?? "");
+    } catch {
+      /* storage unavailable: just no remembered exam */
+    }
+  }, []);
+  const setExamType = useCallback((value: string) => {
+    setExamTypeState(value);
+    try {
+      if (value) window.localStorage.setItem(EXAM_STORAGE_KEY, value);
+      else window.localStorage.removeItem(EXAM_STORAGE_KEY);
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   const {
     messages,
@@ -35,7 +57,7 @@ export default function AITutorClientPage() {
     handleFeedback,
     bottomRef,
     inputRef,
-  } = useChat({ selectedSubject, difficulty, responseStyle, pidgin });
+  } = useChat({ selectedSubject, difficulty, responseStyle, pidgin, examType });
 
   const { isRecording, toggleRecording } = useSpeechRecognition({
     onTranscript: setInput,
@@ -123,6 +145,8 @@ export default function AITutorClientPage() {
               setResponseStyle={setResponseStyle}
               pidgin={pidgin}
               setPidgin={setPidgin}
+              examType={examType}
+              setExamType={setExamType}
             />
           </div>
         </div>

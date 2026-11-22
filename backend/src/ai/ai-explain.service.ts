@@ -193,7 +193,7 @@ export class AiExplainService {
   }
 
   /** Turns an image problem into a student-safe HTTP error; the technical detail only goes to the log. */
-  private imageProblem(err: unknown, questionId: string): HttpException {
+  imageProblem(err: unknown, questionId: string): HttpException {
     if (err instanceof AiImageError) {
       this.logger.error(`Image problem for question ${questionId} [${err.code}]: ${err.technical}`);
       const retryable = err.code === 'image_unreachable';
@@ -216,7 +216,7 @@ export class AiExplainService {
   }
 
   /** Interleave each image with a caption so the model can tell "Image 2" from "Image 1". */
-  private withImages(text: string, images: LoadedImage[]): AiContentPart[] {
+  withImages(text: string, images: LoadedImage[]): AiContentPart[] {
     return [
       { type: 'text', text },
       ...images.flatMap((img, i): AiContentPart[] => [
@@ -227,7 +227,7 @@ export class AiExplainService {
   }
 
   /** Throws 403 when the student's open sessions forbid revealing this question's answer. */
-  private async assertExplainAllowed(userId: string, questionId: string): Promise<void> {
+  async assertExplainAllowed(userId: string, questionId: string): Promise<void> {
     const rows = await this.dataSource
       .getRepository(SessionQuestion)
       .createQueryBuilder('sq')

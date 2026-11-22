@@ -10,6 +10,7 @@ export type FeatureKey =
   | "ai_explain_more"
   | "ai_essay_scoring"
   | "ai_essay_elaborate"
+  | "ai_video"
   | "library_premium";
 
 export type AccessReason =

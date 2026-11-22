@@ -23,6 +23,8 @@ interface UseChatOptions {
   difficulty: Difficulty;
   responseStyle: ResponseStyle;
   pidgin: boolean;
+  /** Exam the student is preparing for; "" or undefined = no particular exam. */
+  examType?: string;
 }
 
 // Frontend has a couple of extra options the backend's enums don't model
@@ -46,7 +48,7 @@ function mapConversation(dto: AiConversationDto): Conversation {
   };
 }
 
-export function useChat({ selectedSubject, difficulty, responseStyle, pidgin }: UseChatOptions) {
+export function useChat({ selectedSubject, difficulty, responseStyle, pidgin, examType }: UseChatOptions) {
   const [messages, setMessages] = useState<Message[]>([WELCOME_MESSAGE]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -132,6 +134,7 @@ export function useChat({ selectedSubject, difficulty, responseStyle, pidgin }: 
           difficulty: toBackendDifficulty(difficulty),
           style: toBackendStyle(responseStyle),
           pidgin,
+          examType: examType || undefined,
         })) {
           // The server reports failures INSIDE the stream (its HTTP status is
           // already 200). Rebuild a proper HttpError so the student sees the real
@@ -169,7 +172,7 @@ export function useChat({ selectedSubject, difficulty, responseStyle, pidgin }: 
         inputRef.current?.focus();
       }
     },
-    [input, isLoading, selectedSubject, difficulty, responseStyle, pidgin, activeConversationId],
+    [input, isLoading, selectedSubject, difficulty, responseStyle, pidgin, examType, activeConversationId],
   );
 
   const clearChat = useCallback(() => {

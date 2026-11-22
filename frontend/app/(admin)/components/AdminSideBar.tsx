@@ -30,6 +30,7 @@ import {
   BadgePercent,
   Globe,
   MessagesSquare,
+  Mic,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -134,6 +135,11 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
         href: "/admin/ai-logs/prompts",
         label: "System Prompts",
         icon: Sparkles,
+      },
+      {
+        href: "/admin/ai-logs/voices",
+        label: "Video Voices",
+        icon: Mic,
       },
       {
         href: "/admin/ai-logs/limits",

@@ -89,6 +89,7 @@ const ADMIN_ROUTES: RegExp[] = [
   "^/admin/ai-logs/scoring/practice$",  // /admin/ai-logs/scoring/practice
   "^/admin/ai-logs/scoring/practice/[^/]+$",  // /admin/ai-logs/scoring/practice/[id]
   "^/admin/ai-logs/settings$",  // /admin/ai-logs/settings
+  "^/admin/ai-logs/voices$",  // /admin/ai-logs/voices
   "^/admin/contents$",  // /admin/contents
   "^/admin/contents/[^/]+$",  // /admin/contents/[id]
   "^/admin/games$",  // /admin/games

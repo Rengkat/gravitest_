@@ -53,6 +53,13 @@ export default registerAs('ai', () => ({
     baseUrl:
       clean(process.env.OPENROUTER_BASE_URL) ?? 'https://openrouter.ai/api/v1',
   },
+  // ElevenLabs: narration voices for Sabi Video (including the admin's own cloned/custom voices).
+  // OpenAI's text-to-speech reuses the `openai` entry above.
+  elevenlabs: {
+    apiKey: clean(process.env.ELEVENLABS_API_KEY),
+    baseUrl:
+      clean(process.env.ELEVENLABS_BASE_URL) ?? 'https://api.elevenlabs.io/v1',
+  },
   // Ollama: self-hosted. No API key needed for a local instance, but the field
   // is kept for anyone proxying Ollama behind auth.
   ollama: {

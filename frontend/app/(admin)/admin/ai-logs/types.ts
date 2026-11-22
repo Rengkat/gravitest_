@@ -16,6 +16,7 @@ export type AIFeature =
   | "sabi_quiz"
   | "sabi_essay"
   | "sabi_translate"
+  | "sabi_video"
   | "practice_scoring"
   | "exam_grading"
   | "feedback_generation";

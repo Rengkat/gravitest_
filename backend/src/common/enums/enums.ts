@@ -109,6 +109,7 @@ export enum FeatureKey {
   AI_EXPLAIN_MORE = 'ai_explain_more', // "Explain more" — the deeper follow-up explanation
   AI_ESSAY_SCORING = 'ai_essay_scoring',
   AI_ESSAY_ELABORATE = 'ai_essay_elaborate', // detailed breakdown of an essay score, after scoring/review
+  AI_VIDEO = 'ai_video', // Sabi Video — the animated whiteboard lesson for a question
   LIBRARY_PREMIUM = 'library_premium', // tier-locked library content
 }
 
@@ -669,6 +670,7 @@ export enum AIFeature {
   SABI_QUIZ = 'sabi_quiz', // AI-generated practice quiz (reserved)
   SABI_ESSAY = 'sabi_essay', // essay/theory writing help, not scoring (reserved)
   SABI_TRANSLATE = 'sabi_translate', // pidgin/local-language translation (reserved)
+  SABI_VIDEO = 'sabi_video', // animated whiteboard lesson script for a question
   PRACTICE_SCORING = 'practice_scoring', // essay/theory scoring in practice mode
   EXAM_GRADING = 'exam_grading', // essay/theory scoring in exam mode
   FEEDBACK_GENERATION = 'feedback_generation', // reserved

@@ -29,12 +29,15 @@ interface SeedLimit {
 }
 
 // Which admin-editable access rule governs each AI capability.
-const AI_FEATURE_KEY: Record<'tutor' | 'explain' | 'explain_more', FeatureKey> =
-  {
-    tutor: FeatureKey.AI_TUTOR,
-    explain: FeatureKey.AI_EXPLAIN,
-    explain_more: FeatureKey.AI_EXPLAIN_MORE,
-  };
+const AI_FEATURE_KEY: Record<
+  'tutor' | 'explain' | 'explain_more' | 'video',
+  FeatureKey
+> = {
+  tutor: FeatureKey.AI_TUTOR,
+  explain: FeatureKey.AI_EXPLAIN,
+  explain_more: FeatureKey.AI_EXPLAIN_MORE,
+  video: FeatureKey.AI_VIDEO,
+};
 
 // Real tier scheme: FREE, BASIC, STANDARD, PREMIUM, ENTERPRISE. These are
 // starter numbers, not pricing decisions — edit via
@@ -224,7 +227,7 @@ export class AiRateLimitService implements OnModuleInit {
    */
   async assertFeatureAllowedForTier(
     userId: string,
-    feature: 'tutor' | 'explain' | 'explain_more',
+    feature: 'tutor' | 'explain' | 'explain_more' | 'video',
     opts: { alreadyUnlocked?: boolean } = {},
   ): Promise<void> {
     await this.entitlements.assertAccess(userId, AI_FEATURE_KEY[feature], opts);
