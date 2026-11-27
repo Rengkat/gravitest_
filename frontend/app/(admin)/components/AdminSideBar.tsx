@@ -31,6 +31,7 @@ import {
   Globe,
   MessagesSquare,
   Mic,
+  Trophy,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -73,6 +74,11 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     href: "/admin/leaderboard",
     label: "Leaderboard",
     icon: Crown,
+  },
+  {
+    href: "/admin/challenges",
+    label: "Challenges",
+    icon: Trophy,
   },
   {
     href: "/admin/contents",

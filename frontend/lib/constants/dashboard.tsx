@@ -1,4 +1,4 @@
-import { LayoutDashboard, BarChart3, Library, Bot, Settings, Target, Gamepad2 } from "lucide-react";
+import { LayoutDashboard, BarChart3, Library, Bot, Settings, Target, Gamepad2, Trophy } from "lucide-react";
 export const NAV_ITEMS = [
   { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard", exact: true },
   { icon: Target, label: "Practice CBT", href: "/dashboard/practice" },
@@ -6,6 +6,7 @@ export const NAV_ITEMS = [
   { icon: Bot, label: "AI Tutor", href: "/ai-tutor" },
   { icon: Library, label: "Library", href: "/dashboard/library" },
   { icon: Gamepad2, label: "Games", href: "/dashboard/games" },
+  { icon: Trophy, label: "Challenges", href: "/dashboard/challenges" },
   { icon: Settings, label: "Settings", href: "/dashboard/settings" },
 ];
 

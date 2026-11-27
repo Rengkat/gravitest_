@@ -52,6 +52,7 @@ import { VectorModule } from './vector/vector.module';
 import { RealtimeModule } from './realtime/realtime.module';
 import { AdminAlertsModule } from './admin-alerts/admin-alerts.module';
 import { LeaderboardModule } from './leaderboard/leaderboard.module';
+import { ChallengesModule } from './challenges/challenges.module';
 import { PlatformSettingsModule } from './platform-settings/platform-settings.module';
 
 const ENV = process.env.NODE_ENV;
@@ -263,6 +264,7 @@ const ENV = process.env.NODE_ENV;
     ExamsModule,
     AdminAlertsModule,
     LeaderboardModule,
+    ChallengesModule,
     PlatformSettingsModule,
   ],
   controllers: [AppController],
