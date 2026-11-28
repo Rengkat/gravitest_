@@ -9,10 +9,10 @@ import { formatDurationSec, ordinal } from "@/lib/challenges/helpers";
 import { CARD, CARD_STYLE, INPUT } from "./ui";
 
 const STATUS_STYLE: Record<string, string> = {
-  joined: "bg-gray-100 text-gray-700",
-  in_progress: "bg-amber-100 text-amber-800",
-  submitted: "bg-green-100 text-green-800",
-  disqualified: "bg-red-100 text-red-700",
+  joined: "bg-gray-500/15 text-gray-500",
+  in_progress: "bg-amber-500/15 text-amber-600",
+  submitted: "bg-green-500/15 text-green-600",
+  disqualified: "bg-red-500/15 text-red-500",
 };
 
 function Row({ p, challengeId, onChanged, onError }: { p: Participant; challengeId: string; onChanged: () => void; onError: (m: string) => void }) {
@@ -45,7 +45,7 @@ function Row({ p, challengeId, onChanged, onError }: { p: Participant; challenge
         <span className="w-16 text-right text-[15px] font-bold tabular-nums text-green-900">{p.status === "submitted" ? p.score : "—"}</span>
         <span className="w-16 text-right text-[12px] tabular-nums text-text-muted">{formatDurationSec(p.timeTakenSec)}</span>
         {p.focusLost > 0 && (
-          <span title="Times the student left the attempt screen" className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${p.focusLost >= 5 ? "bg-red-100 text-red-700" : "bg-amber-50 text-amber-800"}`}>
+          <span title="Times the student left the attempt screen" className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${p.focusLost >= 5 ? "bg-red-500/15 text-red-500" : "bg-amber-500/15 text-amber-600"}`}>
             <AlertTriangle size={11} aria-hidden="true" /> left {p.focusLost}×
           </span>
         )}
@@ -60,10 +60,10 @@ function Row({ p, challengeId, onChanged, onError }: { p: Participant; challenge
       {p.disqualifyReason && <p className="mt-1.5 pl-12 text-[12px] text-red-600">Disqualified: {p.disqualifyReason}</p>}
 
       {p.prizeRank && (
-        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg bg-amber-50 px-3 py-2.5 pl-4">
-          <span className="text-[12.5px] font-bold text-amber-900">🏆 {ordinal(p.prizeRank)} prize</span>
-          <span className="text-[12px] text-amber-900">Contact: {p.claimContact ?? <em className="opacity-70">not provided yet</em>}</span>
-          <input aria-label={`Payout note for ${p.name}`} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Payout note (e.g. bank transfer ref)" className="min-w-[180px] flex-1 rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-[12.5px]" />
+        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 pl-4">
+          <span className="text-[12.5px] font-bold text-amber-600">🏆 {ordinal(p.prizeRank)} prize</span>
+          <span className="text-[12px] text-green-900">Contact: {p.claimContact ?? <em className="opacity-70">not provided yet</em>}</span>
+          <input aria-label={`Payout note for ${p.name}`} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Payout note (e.g. bank transfer ref)" className="min-w-[180px] flex-1 rounded-lg border border-amber-500/30 bg-white px-2.5 py-1.5 text-[12.5px]" />
           <select aria-label={`Prize status for ${p.name}`} value={p.prizeStatus === "none" ? "pending" : p.prizeStatus} onChange={(e) => prize.mutate(e.target.value as "pending" | "paid" | "forfeited")} disabled={prize.isPending} className="rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-[12.5px]">
             <option value="pending">Pending payout</option>
             <option value="paid">Paid</option>

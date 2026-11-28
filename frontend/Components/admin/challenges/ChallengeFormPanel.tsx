@@ -55,7 +55,7 @@ export default function ChallengeFormPanel({ initial, onSaved }: { initial?: Adm
   return (
     <div className="space-y-5">
       {status && status !== "draft" && (
-        <p className="rounded-xl bg-amber-50 px-4 py-3 text-[12.5px] text-amber-900">
+        <p role="note" className="rounded-xl border border-l-4 border-amber-500/40 border-l-amber-500 bg-cream px-4 py-3 text-[12.5px] leading-relaxed text-green-900">
           This challenge is {status}. Anything that affects fairness (questions, timing, scoring) is locked; greyed-out fields can&apos;t be changed.
         </p>
       )}
