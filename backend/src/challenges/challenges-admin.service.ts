@@ -38,7 +38,10 @@ export class ChallengesAdminService {
   // ─── building a challenge ──────────────────────────────────────────────────
 
   async create(dto: CreateChallengeDto, adminId: string) {
-    const draft = await this.store.createChallenge({ status: ChallengeStatus.DRAFT, createdBy: adminId, prizes: [], notified: {} });
+    const title = dto.title?.trim();
+    if (!title) throw new ChallengeInputError('A challenge needs a title.');
+    // The title is required by the database, so it must be part of the very first insert.
+    const draft = await this.store.createChallenge({ title, status: ChallengeStatus.DRAFT, createdBy: adminId, prizes: [], notified: {} });
     return this.save(draft, dto, true);
   }
 

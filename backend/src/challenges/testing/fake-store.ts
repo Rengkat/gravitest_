@@ -25,8 +25,10 @@ export class FakeStore {
   getChallenge = async (id: string) => this.challenges.find((c) => c.id === id) ?? null;
 
   createChallenge = async (data: any) => {
+    // Like the real table: title is NOT NULL, so an insert without one fails.
+    if (!data.title) throw Object.assign(new Error('null value in column "title" violates not-null constraint'), { code: '23502' });
     const c = {
-      id: this.id('ch'), title: '', description: null, cadence: 'one_off', examType: null, subject: null, status: 'draft', theme: 'emerald',
+      id: this.id('ch'), description: null, cadence: 'one_off', examType: null, subject: null, status: 'draft', theme: 'emerald',
       registrationOpensAt: null, startsAt: null, endsAt: null, durationMinutes: 30, minTier: null, maxParticipants: null, audience: 'targeted',
       pointsPerCorrect: 1, penaltyPerWrong: 0, shuffleQuestions: true, shuffleOptions: true, leaderboardVisibility: 'live', prizes: [], prizeNote: null,
       recurrence: 'none', autoPick: null, questionCount: 0, participantCount: 0, submittedCount: 0, notified: {}, createdBy: null,

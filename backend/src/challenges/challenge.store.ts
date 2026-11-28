@@ -243,8 +243,8 @@ export class ChallengeStore {
       .select(['q.id', 'q.questionText', 'q.examType', 'q.subject', 'q.year', 'q.difficulty', 'q.topic', 'q.questionImageUrl'])
       .orderBy('q.year', 'DESC')
       .addOrderBy('q.id', 'ASC')
-      .skip((page - 1) * limit)
-      .take(limit);
+      .offset((page - 1) * limit)
+      .limit(limit);
     const [rows, total] = await qb.getManyAndCount();
     return {
       total,
@@ -444,11 +444,13 @@ export class ChallengeStore {
     if (search) {
       qb.innerJoin(User, 'u', 'u.id = e.userId').andWhere('(u.firstName ILIKE :s OR u.lastName ILIKE :s OR u.email ILIKE :s)', { s: `%${search}%` });
     }
+    // One row per entry (the user join is only a filter), so plain offset/limit is exact and avoids TypeORM's
+    // two-step "distinct ids" query, which does not mix well with NULLS LAST ordering.
     qb.orderBy('e.rank', 'ASC', 'NULLS LAST')
       .addOrderBy('e.score', 'DESC')
       .addOrderBy('e.createdAt', 'ASC')
-      .skip((page - 1) * limit)
-      .take(limit);
+      .offset((page - 1) * limit)
+      .limit(limit);
     const [items, total] = await qb.getManyAndCount();
     return { items, total };
   }

@@ -103,6 +103,21 @@ async function takeAttempt(w: World, userId: string, challengeId: string, correc
 }
 
 describe('building and publishing', () => {
+  it('creates a draft from just a title, in a single insert (the title column cannot be empty)', async () => {
+    const w = world();
+    const c = await w.admin.create({ title: '  Monthly Maths  ' } as any, 'adm');
+    expect(c.title).toBe('Monthly Maths');
+    expect(c.status).toBe('draft');
+    expect(w.store.challenges).toHaveLength(1);
+  });
+
+  it('refuses a blank title with a clear message rather than a database error', async () => {
+    const w = world();
+    expect((await errOf(w.admin.create({ title: '   ' } as any, 'adm'))).message).toContain('needs a title');
+    expect((await errOf(w.admin.create({} as any, 'adm'))).message).toContain('needs a title');
+    expect(w.store.challenges).toHaveLength(0);
+  });
+
   it('refuses to publish until it is complete, and says exactly what is missing', async () => {
     const w = world();
     const c = await w.admin.create({ title: 'Half-built' } as any, 'adm');
