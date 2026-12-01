@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  Param,
+  ParseUUIDPipe,
   Post,
   Query,
   Request,
@@ -20,6 +22,34 @@ import {
 @Controller('games/scholar')
 export class GamesController {
   constructor(private readonly gamesService: GamesService) {}
+
+  @Get('config')
+  @ApiOperation({ summary: 'Admin-controlled rules: rounds, timer, prize ladder, lifelines' })
+  config() {
+    return this.gamesService.getPublicConfig();
+  }
+
+  @Get('me/active')
+  @ApiOperation({ summary: 'My unfinished game (to resume after a refresh), or null' })
+  async active(@Request() req: any) {
+    return (await this.gamesService.getActiveSession(req.user.id)) ?? { active: false };
+  }
+
+  @Get('me/history')
+  @ApiOperation({ summary: 'One summary row per game I have played' })
+  history(@Request() req: any, @Query('page') page = '1', @Query('limit') limit = '10') {
+    return this.gamesService.getMyHistory(
+      req.user.id,
+      Math.max(1, parseInt(page, 10) || 1),
+      Math.min(50, Math.max(1, parseInt(limit, 10) || 10)),
+    );
+  }
+
+  @Get('me/sessions/:id')
+  @ApiOperation({ summary: 'Question-by-question summary of one finished game' })
+  sessionDetail(@Request() req: any, @Param('id', ParseUUIDPipe) id: string) {
+    return this.gamesService.getMySessionDetail(req.user.id, id);
+  }
 
   @Get('subjects')
   @ApiOperation({ summary: 'Subjects with enough MCQ content for a full Scholar game' })
@@ -40,12 +70,12 @@ export class GamesController {
       req.user.id,
       dto.sessionId,
       dto.questionId,
-      dto.selectedLabel,
+      dto.selectedLabel ?? null,
     );
   }
 
   @Post('lifeline')
-  @ApiOperation({ summary: 'Use a lifeline (50:50 or skip)' })
+  @ApiOperation({ summary: 'Use a lifeline (50:50, phone, audience or skip) — results are decided server-side' })
   lifeline(@Request() req: any, @Body() dto: UseLifelineDto) {
     return this.gamesService.useLifeline(req.user.id, dto.sessionId, dto.lifeline);
   }

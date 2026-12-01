@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Gamepad2, Crown, Search, Type } from "lucide-react";
 import * as gamesApi from "@/lib/api/games";
+import ScholarRecentGames from "./ScholarRecentGames";
 
 // Cross-game progress summary for the dashboard overview. Built to take
 // more games as they're integrated — each entry is just a slug + a
@@ -117,6 +118,8 @@ export default function GamesOverviewPanel() {
           })}
         </div>
       )}
+
+      {!loading && (stats.scholar?.played ?? 0) > 0 && <ScholarRecentGames />}
     </div>
   );
 }

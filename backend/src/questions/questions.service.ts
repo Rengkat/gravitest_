@@ -621,6 +621,84 @@ export class QuestionsService {
 
   // ─── SUBJECT AVAILABILITY (used by the games module to only offer a ──
   // subject once there's actually enough MCQ content to fill a session) ──
+  // ─── GAME POOL (Who Wants to Be a Scholar?) ────────────────────────────────
+  // A question is only "playable" in a game if it is active, MCQ, has a
+  // stored correct answer and at least two options. Counting bare MCQ rows
+  // (getMcqSubjectCounts) over-promises: a question with no answer row can
+  // never be answered correctly and would silently end somebody's run.
+
+  private gamePlayableQuery() {
+    return this.questionRepository
+      .createQueryBuilder('q')
+      .innerJoin('q.answer', 'ans')
+      .where('q.isActive = true')
+      .andWhere('q.type = :mcq', { mcq: QuestionType.MCQ })
+      .andWhere(
+        '(SELECT COUNT(*) FROM question_options o WHERE o.question_id = q.id) >= 2',
+      );
+  }
+
+  /** Playable MCQ counts per subject and difficulty. */
+  async getGamePlayableCounts(): Promise<
+    { subject: string; difficulty: string; count: number }[]
+  > {
+    const rows = await this.gamePlayableQuery()
+      .select('q.subject', 'subject')
+      .addSelect('q.difficulty', 'difficulty')
+      .addSelect('COUNT(*)', 'count')
+      .groupBy('q.subject')
+      .addGroupBy('q.difficulty')
+      .getRawMany();
+    return rows.map((r) => ({
+      subject: r.subject,
+      difficulty: r.difficulty,
+      count: parseInt(r.count, 10),
+    }));
+  }
+
+  /** Random playable question ids for one subject + difficulty (SQL RANDOM(): unbiased). */
+  async pickGameQuestionIds(params: {
+    subject: string;
+    difficulty?: string;
+    limit: number;
+    excludeIds?: string[];
+  }): Promise<string[]> {
+    if (params.limit <= 0) return [];
+    const qb = this.gamePlayableQuery()
+      .select('q.id', 'id')
+      .andWhere('q.subject = :subject', { subject: params.subject });
+    if (params.difficulty) {
+      qb.andWhere('q.difficulty = :difficulty', { difficulty: params.difficulty });
+    }
+    if (params.excludeIds?.length) {
+      qb.andWhere('q.id NOT IN (:...excludeIds)', { excludeIds: params.excludeIds });
+    }
+    const rows = await qb.orderBy('RANDOM()').limit(params.limit).getRawMany();
+    return rows.map((r) => r.id as string);
+  }
+
+  /** Full questions (options + passage, no answer key / mark scheme) in the order of `ids`. */
+  async getGameQuestionsByIds(ids: string[]): Promise<Question[]> {
+    if (!ids.length) return [];
+    const found = await this.questionRepository
+      .createQueryBuilder('q')
+      .leftJoinAndSelect('q.options', 'options')
+      .leftJoinAndSelect('q.passage', 'passage')
+      .whereInIds(ids)
+      .orderBy('options.order', 'ASC')
+      .getMany();
+    const byId = new Map(found.map((q) => [q.id, { ...q, modelAnswer: null } as Question]));
+    return ids.map((id) => byId.get(id)).filter((q): q is Question => !!q);
+  }
+
+  /** The correct label for a question, or null when it has no answer row. */
+  async getCorrectLabel(questionId: string): Promise<string | null> {
+    const answer = await this.questionAnswerRepository.findOne({
+      where: { question: { id: questionId } },
+    });
+    return answer?.correctLabel ?? null;
+  }
+
   async getMcqSubjectCounts(): Promise<{ subject: string; count: number }[]> {
     const rows = await this.questionRepository
       .createQueryBuilder('q')

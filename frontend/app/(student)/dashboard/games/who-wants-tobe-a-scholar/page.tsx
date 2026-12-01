@@ -1,15 +1,14 @@
 // app/dashboard/games/scholar/page.tsx
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import * as gamesApi from "@/lib/api/games";
 import {
   Trophy,
   Clock,
   Target,
-  Award,
-  ChevronRight,
   Play,
   Info,
   Shield,
@@ -17,71 +16,69 @@ import {
   Users,
   Phone,
   Brain,
-  Sparkles,
   Medal,
   Star,
-  Gem,
   Crown,
+  History,
 } from "lucide-react";
+import { describeRules, enabledLifelines, LIFELINE_META } from "./_lib/rules";
+import { fmtNaira } from "./_lib/format";
+
+const LIFELINE_VISUAL = {
+  ll50: { icon: Brain, color: "#FFD700" },
+  phone: { icon: Phone, color: "#FFA500" },
+  crowd: { icon: Users, color: "#00E87A" },
+  skip: { icon: Zap, color: "#FF6B6B" },
+} as const;
+
+// A fixed starfield: generated from the index (not Math.random) so the server
+// and client render identical markup and the stars don't jump on every re-render.
+function useStars(count: number) {
+  return useMemo(
+    () =>
+      Array.from({ length: count }, (_, i) => {
+        const f = (n: number) => (Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1;
+        const r = (n: number) => Math.abs(f(n));
+        return {
+          size: r(1) * 2 + 1,
+          g: Math.round(r(2) * 100 + 155),
+          b: Math.round(r(3) * 100 + 55),
+          a: r(4) * 0.5 + 0.3,
+          left: r(5) * 100,
+          top: r(6) * 100,
+          delay: r(7) * 5,
+          duration: r(8) * 3 + 2,
+        };
+      }),
+    [count],
+  );
+}
 
 export default function ScholarGameLandingPage() {
-  const [isLoading, setIsLoading] = useState(false);
-  const [highestScore, setHighestScore] = useState<number | null>(null);
+  const router = useRouter();
+  const [starting, setStarting] = useState(false);
+  const [config, setConfig] = useState<gamesApi.ScholarConfig | null>(null);
+  const [stats, setStats] = useState<gamesApi.ScholarStats | null>(null);
+  const stars = useStars(100);
 
   useEffect(() => {
-    gamesApi
-      .getMyScholarStats()
-      .then((s) => setHighestScore(s.highestScore))
-      .catch(() => setHighestScore(0));
+    gamesApi.getScholarConfig().then(setConfig).catch(() => setConfig(null));
+    gamesApi.getMyScholarStats().then(setStats).catch(() => setStats(null));
   }, []);
 
   const handleStartGame = () => {
-    setIsLoading(true);
-    // Navigate to the actual game page
-    setTimeout(() => {
-      window.location.href = "/dashboard/games/who-wants-tobe-a-scholar/play";
-    }, 500);
+    setStarting(true);
+    router.push("/dashboard/games/who-wants-tobe-a-scholar/play");
   };
 
-  const rules = [
-    "Answer 15 questions correctly to win the grand prize of ₦1,000,000!",
-    "Each question has 4 options, only one is correct.",
-    "You have 60 seconds to answer each question.",
-    "Use lifelines strategically: 50:50, Phone a Friend, Ask the Audience, and Skip.",
-    "Reach question 5, 10, and 15 to secure guaranteed prizes.",
-    "If you answer incorrectly, you leave with your last guaranteed prize.",
-    "You can walk away with your current winnings at any time.",
-  ];
-
-  const prizeTiers = [
-    { level: 15, amount: "₦1,000,000", milestone: true },
-    { level: 14, amount: "₦500,000", milestone: false },
-    { level: 13, amount: "₦250,000", milestone: false },
-    { level: 12, amount: "₦100,000", milestone: false },
-    { level: 11, amount: "₦50,000", milestone: false },
-    { level: 10, amount: "₦25,000", milestone: true },
-    { level: 9, amount: "₦15,000", milestone: false },
-    { level: 8, amount: "₦12,500", milestone: false },
-    { level: 7, amount: "₦10,000", milestone: false },
-    { level: 6, amount: "₦7,500", milestone: false },
-    { level: 5, amount: "₦5,000", milestone: true },
-    { level: 4, amount: "₦3,000", milestone: false },
-    { level: 3, amount: "₦2,000", milestone: false },
-    { level: 2, amount: "₦1,000", milestone: false },
-    { level: 1, amount: "₦500", milestone: false },
-  ];
-
-  const lifelines = [
-    { icon: Brain, name: "50:50", description: "Remove two incorrect answers", color: "#FFD700" },
-    { icon: Phone, name: "Phone a Friend", description: "Get expert advice", color: "#FFA500" },
-    {
-      icon: Users,
-      name: "Ask the Audience",
-      description: "See audience poll results",
-      color: "#00E87A",
-    },
-    { icon: Zap, name: "Skip", description: "Skip a difficult question", color: "#FF6B6B" },
-  ];
+  const paused = config?.status === "maintenance";
+  const rules = config ? describeRules(config) : [];
+  const lifelines = config ? enabledLifelines(config) : [];
+  const prizeTiers = config
+    ? config.prizeLadder
+        .map((amount, i) => ({ level: i + 1, amount, milestone: config.milestoneIndexes.includes(i) }))
+        .reverse()
+    : [];
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#050914] via-[#080F22] to-[#0A1640]">
@@ -89,18 +86,18 @@ export default function ScholarGameLandingPage() {
       <div className="fixed inset-0 pointer-events-none">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_0%,rgba(20,50,140,0.3)_0%,transparent_60%),radial-gradient(ellipse_at_80%_100%,rgba(10,30,80,0.2)_0%,transparent_50%)]" />
         <div className="absolute inset-0">
-          {Array.from({ length: 100 }).map((_, i) => (
+          {stars.map((s, i) => (
             <div
               key={i}
               className="absolute rounded-full animate-twinkle"
               style={{
-                width: Math.random() * 2 + 1 + "px",
-                height: Math.random() * 2 + 1 + "px",
-                background: `rgba(255, ${Math.random() * 100 + 155}, ${Math.random() * 100 + 55}, ${Math.random() * 0.5 + 0.3})`,
-                left: Math.random() * 100 + "%",
-                top: Math.random() * 100 + "%",
-                animationDelay: Math.random() * 5 + "s",
-                animationDuration: Math.random() * 3 + 2 + "s",
+                width: s.size + "px",
+                height: s.size + "px",
+                background: `rgba(255, ${s.g}, ${s.b}, ${s.a})`,
+                left: s.left + "%",
+                top: s.top + "%",
+                animationDelay: s.delay + "s",
+                animationDuration: s.duration + "s",
               }}
             />
           ))}
@@ -136,6 +133,7 @@ export default function ScholarGameLandingPage() {
                 <Info size={24} className="text-gold" />
                 <h2 className="font-serif text-2xl text-gold">Game Rules</h2>
               </div>
+              {!config && <p className="text-white/40 text-sm">Loading the rules…</p>}
               <ul className="space-y-3">
                 {rules.map((rule, idx) => (
                   <li
@@ -156,18 +154,20 @@ export default function ScholarGameLandingPage() {
                 <Shield size={24} className="text-gold" />
                 <h2 className="font-serif text-2xl text-gold">Your Lifelines</h2>
               </div>
+              {config && lifelines.length === 0 && <p className="text-white/40 text-sm">No lifelines in this game.</p>}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {lifelines.map((lifeline) => {
-                  const Icon = lifeline.icon;
+                {lifelines.map((id) => {
+                  const Icon = LIFELINE_VISUAL[id].icon;
+                  const color = LIFELINE_VISUAL[id].color;
                   return (
-                    <div key={lifeline.name} className="text-center">
+                    <div key={id} className="text-center">
                       <div
                         className="w-16 h-16 rounded-xl mx-auto mb-2 flex items-center justify-center border-2 transition-all hover:scale-105"
-                        style={{ borderColor: lifeline.color, background: `${lifeline.color}10` }}>
-                        <Icon size={28} style={{ color: lifeline.color }} />
+                        style={{ borderColor: color, background: `${color}10` }}>
+                        <Icon size={28} style={{ color }} />
                       </div>
-                      <div className="text-[11px] font-bold text-white/80">{lifeline.name}</div>
-                      <div className="text-[9px] text-white/40">{lifeline.description}</div>
+                      <div className="text-[11px] font-bold text-white/80">{LIFELINE_META[id].name}</div>
+                      <div className="text-[9px] text-white/40">{LIFELINE_META[id].blurb}</div>
                     </div>
                   );
                 })}
@@ -178,12 +178,14 @@ export default function ScholarGameLandingPage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="bg-[rgba(10,22,65,0.92)] border border-[rgba(30,70,200,0.35)] rounded-2xl p-4 text-center">
                 <Clock size={24} className="text-gold mx-auto mb-2" />
-                <div className="text-white font-bold text-lg">60 Seconds</div>
+                <div className="text-white font-bold text-lg">
+                  {config ? (config.timePerQuestionSec > 0 ? `${config.timePerQuestionSec} Seconds` : "No Timer") : "…"}
+                </div>
                 <div className="text-white/40 text-[11px]">Per Question</div>
               </div>
               <div className="bg-[rgba(10,22,65,0.92)] border border-[rgba(30,70,200,0.35)] rounded-2xl p-4 text-center">
                 <Target size={24} className="text-gold mx-auto mb-2" />
-                <div className="text-white font-bold text-lg">15 Questions</div>
+                <div className="text-white font-bold text-lg">{config ? `${config.questionsPerGame} Questions` : "…"}</div>
                 <div className="text-white/40 text-[11px]">To Win Jackpot</div>
               </div>
             </div>
@@ -234,27 +236,38 @@ export default function ScholarGameLandingPage() {
               </p>
               <button
                 onClick={handleStartGame}
-                disabled={isLoading}
+                disabled={starting || paused || !config}
                 className="group relative w-full bg-gradient-to-r from-gold via-gold-dark to-gold text-green-900 font-bold py-3 px-6 rounded-full transition-all duration-300 hover:scale-105 hover:shadow-[0_0_30px_rgba(255,215,0,0.4)] disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden">
                 <span className="relative z-10 flex items-center justify-center gap-2">
-                  {isLoading ? (
+                  {starting ? (
                     <>
                       <div className="w-4 h-4 border-2 border-green-900/40 border-t-green-900 rounded-full animate-spin" />
                       Loading...
                     </>
                   ) : (
                     <>
-                      <Play size={18} /> Start Game
+                      <Play size={18} /> {paused ? "Back soon" : "Start Game"}
                     </>
                   )}
                 </span>
                 <div className="absolute inset-0 bg-gradient-to-r from-gold-dark via-gold to-gold-dark opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
               </button>
+              {stats?.hasGameInProgress && !paused && (
+                <p className="mt-3 text-[12px] text-gold/80">You have a game in progress. Start Game will let you resume it.</p>
+              )}
+              {config?.leaderboardEnabled && (
+                <Link
+                  href="/dashboard/games/who-wants-tobe-a-scholar/leaderboard"
+                  className="mt-3 inline-flex items-center justify-center gap-1.5 w-full text-gold/80 hover:text-gold text-[13px] font-semibold no-underline transition-colors">
+                  <Trophy size={14} />
+                  This Month&apos;s Leaderboard
+                </Link>
+              )}
               <Link
-                href="/dashboard/games/who-wants-tobe-a-scholar/leaderboard"
-                className="mt-3 inline-flex items-center justify-center gap-1.5 w-full text-gold/80 hover:text-gold text-[13px] font-semibold no-underline transition-colors">
-                <Trophy size={14} />
-                This Month&apos;s Leaderboard
+                href="/dashboard/games/who-wants-tobe-a-scholar/history"
+                className="mt-2 inline-flex items-center justify-center gap-1.5 w-full text-gold/80 hover:text-gold text-[13px] font-semibold no-underline transition-colors">
+                <History size={14} />
+                My Games
               </Link>
             </div>
 
@@ -263,7 +276,8 @@ export default function ScholarGameLandingPage() {
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10">
                 <Crown size={14} className="text-gold" />
                 <span className="text-white/60 text-[11px]">
-                  Highest Score: {highestScore === null ? "…" : `₦${highestScore.toLocaleString("en-NG")}`}
+                  Highest Score: {stats === null ? "…" : fmtNaira(stats.highestScore)}
+                  {stats && stats.gamesPlayed > 0 ? ` · ${stats.gamesPlayed} played` : ""}
                 </span>
               </div>
             </div>

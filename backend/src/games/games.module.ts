@@ -2,6 +2,9 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { GamesService } from './games.service';
 import { GamesController } from './games.controller';
+import { ScholarAdminController } from './scholar-admin.controller';
+import { ScholarSettingsService } from './scholar-settings.service';
+import { ScholarSettingsEntity } from './entities/scholar-settings.entity';
 import { GameSession } from './entities/game-session.entity';
 import { KarmenCase } from './entities/karmen-case.entity';
 import { KarmenInterrogationQuestion } from './entities/karmen-interrogation.entity';
@@ -23,6 +26,7 @@ import { SubscriptionsModule } from 'src/subscriptions/subscriptions.module';
 @Module({
   controllers: [
     GamesController,
+    ScholarAdminController,
     KarmenController,
     KarmenAdminController,
     WordConnectController,
@@ -30,6 +34,7 @@ import { SubscriptionsModule } from 'src/subscriptions/subscriptions.module';
   ],
   providers: [
     GamesService,
+    ScholarSettingsService,
     KarmenService,
     KarmenSeedService,
     WordConnectService,
@@ -38,6 +43,7 @@ import { SubscriptionsModule } from 'src/subscriptions/subscriptions.module';
   imports: [
     TypeOrmModule.forFeature([
       GameSession,
+      ScholarSettingsEntity,
       KarmenCase,
       KarmenInterrogationQuestion,
       KarmenSession,

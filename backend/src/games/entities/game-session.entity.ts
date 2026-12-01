@@ -22,6 +22,49 @@ export enum GameSessionStatus {
   QUIT = 'quit', // walked away voluntarily
 }
 
+// One row per question the player reached — the raw material for the
+// per-game summary on the student's dashboard overview.
+export interface ScholarAnswerLogEntry {
+  index: number;
+  questionId: string;
+  selectedLabel: string | null; // null = ran out of time
+  correctLabel: string | null;
+  isCorrect: boolean;
+  timedOut: boolean;
+  timeTakenMs: number;
+  lifelines: string[]; // lifelines used while this question was on screen
+  prizeAfter: number; // prize held after this question resolved
+  // Set when Skip swapped this slot's question for a spare.
+  skippedQuestionId?: string;
+}
+
+export type GameEndReason = 'jackpot' | 'wrong' | 'timeout' | 'walked_away' | 'abandoned';
+
+// Everything the rules need, frozen at session start so an admin edit
+// mid-game can't change the prize ladder or timer under a player.
+export interface ScholarSessionConfig {
+  questionsPerGame: number;
+  timePerQuestionSec: number;
+  prizeLadder: number[];
+  milestoneIndexes: number[];
+  lifelines: { ll50: boolean; phone: boolean; crowd: boolean; skip: boolean };
+  walkAwayPays: 'guaranteed' | 'current';
+  xpPrizeDivisor: number;
+  minXp: number;
+}
+
+// What a lifeline revealed for the question currently on screen. Stored so
+// a page refresh can't re-roll a hint.
+export interface ScholarCurrentHints {
+  removed?: string[];
+  phone?: { label: string; confidence: number };
+  crowd?: Record<string, number>;
+  // Lifelines used while this slot's question was on screen, and any
+  // questions Skip swapped out — copied into the answer log on resolve.
+  used?: string[];
+  skipped?: string[];
+}
+
 export interface GameLifelinesUsed {
   ll50?: boolean;
   phone?: boolean;
@@ -66,6 +109,23 @@ export class GameSession {
   // them and let the student re-roll the lifeline's effect.
   @Column({ type: 'varchar', array: true, nullable: true })
   fiftyFiftyRemoved: string[] | null;
+
+  @Column({ type: 'jsonb', nullable: true })
+  currentHints: ScholarCurrentHints | null;
+
+  @Column({ type: 'jsonb', nullable: true })
+  config: ScholarSessionConfig | null;
+
+  // When the current question was first shown — the server-side clock the
+  // timer is enforced against.
+  @Column({ type: 'timestamptz', nullable: true })
+  questionStartedAt: Date | null;
+
+  @Column({ type: 'jsonb', default: [] })
+  answerLog!: ScholarAnswerLogEntry[];
+
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  endReason: GameEndReason | null;
 
   @Column({ type: 'int', default: 0 })
   prizeWon!: number;

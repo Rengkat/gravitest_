@@ -19,6 +19,33 @@ export interface GameQuestion {
   passage: GamePassage | null;
 }
 
+// ═══════════════════════════════════════════════════════════════
+// WHO WANTS TO BE A SCHOLAR?
+// Rules (rounds, timer, prize ladder, lifelines) are set by the admin and
+// come from the server — nothing about them is hard-coded in the client.
+// ═══════════════════════════════════════════════════════════════
+
+export type ScholarLifelineId = "ll50" | "phone" | "crowd" | "skip";
+
+export interface ScholarConfig {
+  status: "active" | "maintenance";
+  questionsPerGame: number;
+  /** Seconds per question; 0 = untimed. */
+  timePerQuestionSec: number;
+  prizeLadder: number[];
+  /** 0-based question indexes that lock in a guaranteed prize. */
+  milestoneIndexes: number[];
+  lifelines: Record<ScholarLifelineId, boolean>;
+  walkAwayPays: "guaranteed" | "current";
+  leaderboardEnabled: boolean;
+  soundDefaultOn: boolean;
+}
+
+export async function getScholarConfig(): Promise<ScholarConfig> {
+  const { data } = await apiClient.get("/games/scholar/config");
+  return data;
+}
+
 export interface ScholarSubject {
   subject: string;
   questionCount: number;
@@ -29,50 +56,83 @@ export async function getScholarSubjects(): Promise<ScholarSubject[]> {
   return data;
 }
 
-export interface StartSessionResponse {
-  sessionId: string;
-  subject: string;
-  questions: GameQuestion[];
+/** Hints a lifeline revealed for the question on screen (decided by the server). */
+export interface ScholarHints {
+  removed?: string[];
+  phone?: { label: string; confidence: number };
+  crowd?: Record<string, number>;
 }
 
-export async function startScholarSession(subject: string): Promise<StartSessionResponse> {
+/** The game as the server sees it right now: one question at a time. */
+export interface ScholarSessionView {
+  sessionId: string;
+  subject: string;
+  index: number;
+  total: number;
+  question: GameQuestion;
+  /** null = untimed */
+  secondsRemaining: number | null;
+  timePerQuestionSec: number;
+  currentPrize: number;
+  guaranteedPrize: number;
+  config: {
+    questionsPerGame: number;
+    timePerQuestionSec: number;
+    prizeLadder: number[];
+    milestoneIndexes: number[];
+    lifelines: Record<ScholarLifelineId, boolean>;
+    walkAwayPays: "guaranteed" | "current";
+  };
+  lifelinesUsed: Partial<Record<ScholarLifelineId, boolean>>;
+  hints: ScholarHints | null;
+}
+
+export async function startScholarSession(subject: string): Promise<ScholarSessionView> {
   const { data } = await apiClient.post("/games/scholar/start", { subject });
   return data;
 }
 
-export interface AnswerResponse {
-  isCorrect: boolean;
-  correctLabel: string | null;
-  prizeWon: number;
-  isMilestone: boolean;
-  sessionStatus: "in_progress" | "won" | "lost" | "quit";
-  nextQuestionIndex: number | null;
-  xpEarned?: number;
+/** The unfinished game to resume, or null. */
+export async function getActiveScholarSession(): Promise<ScholarSessionView | null> {
+  const { data } = await apiClient.get("/games/scholar/me/active");
+  return data && data.sessionId ? data : null;
 }
 
+export type ScholarEndReason = "jackpot" | "wrong" | "timeout" | "walked_away" | "abandoned";
+
+export interface ScholarAnswerResponse {
+  isCorrect: boolean;
+  timedOut: boolean;
+  correctLabel: string | null;
+  status: "in_progress" | "won" | "lost" | "quit";
+  endReason: ScholarEndReason | null;
+  prizeWon: number;
+  guaranteedPrize: number;
+  correctCount: number;
+  xpEarned: number;
+  /** Next question, or null when the game just ended. */
+  next: ScholarSessionView | null;
+}
+
+/** selectedLabel = null reports that the countdown reached zero. */
 export async function submitScholarAnswer(
   sessionId: string,
   questionId: string,
-  selectedLabel: string,
-): Promise<AnswerResponse> {
-  const { data } = await apiClient.post("/games/scholar/answer", {
-    sessionId,
-    questionId,
-    selectedLabel,
-  });
+  selectedLabel: string | null,
+): Promise<ScholarAnswerResponse> {
+  const { data } = await apiClient.post("/games/scholar/answer", { sessionId, questionId, selectedLabel });
   return data;
 }
 
-export interface LifelineResponse {
-  removedLabels?: string[];
-  nextQuestionIndex?: number | null;
-  sessionStatus?: string;
+export interface ScholarLifelineResponse {
+  lifeline: ScholarLifelineId;
+  view: ScholarSessionView;
 }
 
 export async function useScholarLifeline(
   sessionId: string,
-  lifeline: "ll50" | "skip",
-): Promise<LifelineResponse> {
+  lifeline: ScholarLifelineId,
+): Promise<ScholarLifelineResponse> {
   const { data } = await apiClient.post("/games/scholar/lifeline", { sessionId, lifeline });
   return data;
 }
@@ -84,8 +144,75 @@ export async function quitScholarSession(
   return data;
 }
 
-export async function getMyScholarStats(): Promise<{ highestScore: number; gamesPlayed: number }> {
+export interface ScholarStats {
+  highestScore: number;
+  gamesPlayed: number;
+  gamesWon: number;
+  totalPrize: number;
+  totalCorrect: number;
+  averageCorrect: number;
+  totalXp: number;
+  hasGameInProgress: boolean;
+}
+
+export async function getMyScholarStats(): Promise<ScholarStats> {
   const { data } = await apiClient.get("/games/scholar/me/stats");
+  return data;
+}
+
+/** One finished game — the rows of the dashboard overview's "games played" summary. */
+export interface ScholarGameSummary {
+  id: string;
+  subject: string;
+  status: "won" | "lost" | "quit" | "in_progress";
+  endReason: ScholarEndReason | null;
+  prizeWon: number;
+  correctCount: number;
+  questionsTotal: number;
+  questionsReached: number;
+  xpEarned: number;
+  lifelinesUsed: ScholarLifelineId[];
+  durationSec: number | null;
+  playedAt: string;
+  endedAt: string | null;
+}
+
+export interface ScholarHistoryResult {
+  items: ScholarGameSummary[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export async function getMyScholarHistory(params?: { page?: number; limit?: number }): Promise<ScholarHistoryResult> {
+  const { data } = await apiClient.get("/games/scholar/me/history", { params });
+  return data;
+}
+
+export interface ScholarAnswerDetail {
+  index: number;
+  questionText: string;
+  options: { label: string; text: string }[];
+  selectedLabel: string | null;
+  correctLabel: string | null;
+  isCorrect: boolean;
+  timedOut: boolean;
+  timeTakenSec: number;
+  lifelines: string[];
+  skipped: boolean;
+  prizeAfter: number;
+}
+
+export interface ScholarGameDetail extends ScholarGameSummary {
+  prizeLadder: number[];
+  milestoneIndexes: number[];
+  /** Empty for games played before per-question logging existed. */
+  answers: ScholarAnswerDetail[];
+}
+
+export async function getMyScholarGameDetail(sessionId: string): Promise<ScholarGameDetail> {
+  const { data } = await apiClient.get(`/games/scholar/me/sessions/${sessionId}`);
   return data;
 }
 

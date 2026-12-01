@@ -7,6 +7,8 @@ import { GameCard } from "./components/GameCard";
 import { GameSettingsPanel } from "./components/GameSettingsPanel";
 import { GameAnalyticsPanel } from "./components/GameAnalyticsPanel";
 import { QuestionsPanel } from "./components/QuestionsPanel";
+import { ScholarSettingsPanel } from "./components/ScholarSettingsPanel";
+import { ScholarAnalyticsPanel, ScholarQuestionsPanel } from "./components/ScholarPanels";
 import { MiniStatCard } from "./components/Primitives";
 import { CATEGORY_CONFIG, STATUS_CONFIG } from "./constants";
 import type { GameCategory, GameStatus, ViewMode } from "./types";
@@ -158,18 +160,30 @@ export default function AdminGamesPage() {
         {/* Detail panel */}
         {showDetail && selectedGame && (
           <div className="lg:col-span-3">
-            {viewMode === "settings" && (
-              <GameSettingsPanel
-                game={selectedGame}
-                onSave={saveSettings}
-                onStatusChange={updateGameStatus}
-                onClose={closeGame}
-              />
+            {/* Who Wants to Be a Scholar is backed by the real API (settings, question bank, stats);
+                the other games still use the placeholder panels below. */}
+            {selectedGame.slug === "scholar" ? (
+              <>
+                {viewMode === "settings" && <ScholarSettingsPanel onClose={closeGame} />}
+                {viewMode === "analytics" && <ScholarAnalyticsPanel onClose={closeGame} />}
+                {viewMode === "questions" && <ScholarQuestionsPanel onClose={closeGame} />}
+              </>
+            ) : (
+              <>
+              {viewMode === "settings" && (
+                <GameSettingsPanel
+                  game={selectedGame}
+                  onSave={saveSettings}
+                  onStatusChange={updateGameStatus}
+                  onClose={closeGame}
+                />
+              )}
+              {viewMode === "analytics" && (
+                <GameAnalyticsPanel game={selectedGame} onClose={closeGame} />
+              )}
+              {viewMode === "questions" && <QuestionsPanel game={selectedGame} onClose={closeGame} />}
+              </>
             )}
-            {viewMode === "analytics" && (
-              <GameAnalyticsPanel game={selectedGame} onClose={closeGame} />
-            )}
-            {viewMode === "questions" && <QuestionsPanel game={selectedGame} onClose={closeGame} />}
           </div>
         )}
       </div>
