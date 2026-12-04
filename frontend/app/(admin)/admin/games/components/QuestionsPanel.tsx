@@ -358,7 +358,7 @@ function QuestionRow({ q, slug, onDelete }: { q: AnyQ; slug: string; onDelete: (
               );
             })()}
 
-          {/* Madam Karmen location */}
+          {/* Madam Koi Koi location */}
           {slug === "madam-karmen" &&
             (() => {
               const loc = q as KarmenLocation;

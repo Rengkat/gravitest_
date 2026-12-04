@@ -2,6 +2,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
@@ -63,6 +64,17 @@ export class KarmenCase {
 
   @Column({ type: 'text' })
   extraHint!: string;
+
+  // Which map region this case is. Matches KarmenRegion.key; unique so one
+  // region can't be two cases. Null only for rows older than the map.
+  @Index({ unique: true, where: '"regionKey" IS NOT NULL' })
+  @Column({ type: 'varchar', length: 60, nullable: true })
+  regionKey: string | null;
+
+  // Plausible wrong answers (region names, usually neighbours) shown as
+  // options. Topped up with random regions when there are fewer than needed.
+  @Column({ type: 'varchar', array: true, default: () => "'{}'" })
+  wrongAnswers!: string[];
 
   @Column({ type: 'boolean', default: true })
   isActive!: boolean;

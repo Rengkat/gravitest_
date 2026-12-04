@@ -3,6 +3,16 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   serverExternalPackages: ["jspdf"],
+  // The game was renamed "Where is Madam Koi Koi?": keep old bookmarks and links working.
+  async redirects() {
+    return [
+      {
+        source: "/dashboard/games/madam-karmen/:path*",
+        destination: "/dashboard/games/madam-koi-koi/:path*",
+        permanent: true,
+      },
+    ];
+  },
   images: {
     // Question/passage/option images and library content are served
     // from Cloudflare R2 (see backend src/config/storageConfig.ts).

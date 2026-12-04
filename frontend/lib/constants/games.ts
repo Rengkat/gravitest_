@@ -53,10 +53,10 @@ export const GAMES: Game[] = [
   },
   {
     id: "where-is-madam-karmen",
-    title: "Where Is Madam Karmen?",
-    description: "Track the cunning art thief across all 36 states + FCT",
+    title: "Where Is Madam Koi Koi?",
+    description: "Track the cunning art thief across the states of Nigeria",
     longDescription:
-      "Madam Karmen has stolen the priceless Ife Bronze Head and is on the run! Use clues about culture, cuisine, landmarks, languages, and natural resources to deduce her location in each of Nigeria's 36 states. Beat the clock — she never stays long!",
+      "Madam Koi Koi has stolen the priceless Benin Bronze and is on the run! Use clues about culture, cuisine, landmarks, languages, and natural resources to deduce her location on the map of Nigeria. Beat the clock — she never stays long!",
     emoji: "🔍",
     accentColor: "from-violet-400 via-purple-400 to-fuchsia-500",
     glowColor: "#8B5CF6",
@@ -68,7 +68,7 @@ export const GAMES: Game[] = [
     difficulty: "Intermediate",
     category: "Geography",
     tags: ["Geography", "Deduction", "Timer", "Clues"],
-    path: "/dashboard/games/madam-karmen",
+    path: "/dashboard/games/madam-koi-koi",
     isNew: true,
     achievements: 10,
     xpReward: 400,
@@ -168,7 +168,7 @@ export const LEADERBOARD: LeaderboardEntry[] = [
     username: "GeoMasterX",
     avatar: "GM",
     score: 34500,
-    game: "Where Is Madam Karmen?",
+    game: "Where Is Madam Koi Koi?",
     badge: "🥉",
   },
   {

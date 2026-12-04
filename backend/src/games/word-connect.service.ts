@@ -230,12 +230,15 @@ export class WordConnectService {
     const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
     const periodResetsAt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
 
-    const qb = () =>
+    const base = () =>
       this.sessionRepo
         .createQueryBuilder('s')
         .innerJoin('users', 'u', 'u.id = s.userId')
         .where('s.createdAt >= :monthStart', { monthStart })
-        .andWhere('s.status != :ip', { ip: WordConnectSessionStatus.IN_PROGRESS })
+        .andWhere('s.status != :ip', { ip: WordConnectSessionStatus.IN_PROGRESS });
+
+    const qb = () =>
+      base()
         .groupBy('s.userId')
         .addGroupBy('u.firstName')
         .addGroupBy('u.lastName')
@@ -247,11 +250,17 @@ export class WordConnectService {
         .addSelect('u.firstName', 'firstName')
         .addSelect('u.lastName', 'lastName')
         .addSelect('u.avatarUrl', 'avatarUrl')
-        .orderBy('"bestScore"', 'DESC');
+        .orderBy('"bestScore"', 'DESC')
+        .addOrderBy('s.userId', 'ASC');
 
-    const totalRow = await qb().select('COUNT(DISTINCT s.userId)', 'count').getRawOne();
+    // The total is NOT built from qb(): that query is grouped and ordered by the
+    // "bestScore" alias, which a COUNT select doesn't have (Postgres 42703).
+    const totalRow = await base().select('COUNT(DISTINCT s.userId)', 'count').getRawOne();
     const total = parseInt(totalRow?.count ?? '0', 10);
-    const rows = await qb().offset((page - 1) * limit).limit(limit).getRawMany();
+    const rows = await qb()
+      .offset((page - 1) * limit)
+      .limit(limit)
+      .getRawMany();
 
     const eligibility = new Map<string, boolean>();
     await Promise.all(

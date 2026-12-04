@@ -29,6 +29,10 @@ export class KarmenInterrogationQuestion {
   @Column({ type: 'varchar', length: 150 })
   witnessRole!: string;
 
+  // Small SVG avatar for the witness (sanitised before it reaches a player).
+  @Column({ type: 'text', nullable: true })
+  witnessSvg: string | null;
+
   @Column({ type: 'boolean', default: true })
   isActive!: boolean;
 

@@ -1,3 +1,4 @@
+import type { ClueField, KarmenSettings } from '../karmen-rules';
 import {
   Column,
   CreateDateColumn,
@@ -14,18 +15,38 @@ export enum KarmenSessionStatus {
   QUIT = 'quit',
 }
 
+export type KarmenPhase = 'round' | 'final';
+export type KarmenEndReason = 'arrested' | 'out_of_leads' | 'chase_failed' | 'walked_away' | 'abandoned';
+
+// What is on screen right now: the clue type and the option regions (keys), shuffled.
 export interface KarmenClueState {
-  // Which of the 5 clue fields was shown for the current case, and
-  // which 3 wrong-answer state IDs were offered alongside the correct
-  // one — persisted so a page refresh mid-round doesn't reroll the
-  // options the player is already looking at.
-  clueField:
-    | 'clueCulture'
-    | 'clueFood'
-    | 'clueLandmark'
-    | 'clueLanguage'
-    | 'clueMineral';
-  choiceCaseIds: string[]; // 4 case IDs, shuffled, one is correct
+  clueField: ClueField;
+  choiceKeys: string[];
+  /** The player has revealed this clue's hint (looking again is free). */
+  hinted?: boolean;
+}
+
+// The final chase: a burst of clues about one state against a single clock.
+export interface KarmenFinalState {
+  clueFields: ClueField[];
+  index: number; // clue being asked
+  correct: number;
+  startedAt: string; // ISO — the server-side clock
+}
+
+// One row per question the player faced — the raw material for the dashboard summary.
+export interface KarmenAnswerLogEntry {
+  index: number;
+  phase: KarmenPhase;
+  caseId: string;
+  regionKey: string;
+  clueField: ClueField;
+  chosenKey: string | null; // null = ran out of time or skipped
+  isCorrect: boolean;
+  timedOut: boolean;
+  skipped: boolean;
+  secondsLeft: number;
+  points: number;
 }
 
 @Entity('karmen_sessions')
@@ -52,6 +73,42 @@ export class KarmenSession {
 
   @Column({ type: 'jsonb', nullable: true })
   currentClue: KarmenClueState | null;
+
+  // Rules frozen at game start so an admin edit can't change a game in progress.
+  @Column({ type: 'jsonb', nullable: true })
+  config: KarmenSettings | null;
+
+  @Column({ type: 'varchar', length: 10, default: 'round' })
+  phase!: KarmenPhase;
+
+  // Clue type planned for each normal round.
+  @Column({ type: 'varchar', array: true, default: () => "'{}'" })
+  cluePlan!: ClueField[];
+
+  @Column({ type: 'timestamptz', nullable: true })
+  roundIssuedAt: Date | null;
+
+  // Set when the map intro closes (POST begin) — the clock for the current clue.
+  @Column({ type: 'timestamptz', nullable: true })
+  timerStartedAt: Date | null;
+
+  @Column({ type: 'jsonb', nullable: true })
+  finalChase: KarmenFinalState | null;
+
+  @Column({ type: 'boolean', default: false })
+  interrogationOpen!: boolean;
+
+  @Column({ type: 'uuid', array: true, default: () => "'{}'" })
+  usedInterrogationIds!: string[];
+
+  @Column({ type: 'jsonb', default: () => "'[]'" })
+  answerLog!: KarmenAnswerLogEntry[];
+
+  @Column({ type: 'int', default: 0 })
+  correctCount!: number;
+
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  endReason: KarmenEndReason | null;
 
   @Column({ type: 'int', default: 0 })
   score!: number;

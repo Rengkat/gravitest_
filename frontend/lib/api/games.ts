@@ -246,100 +246,276 @@ export async function getScholarMonthlyLeaderboard(params?: {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// WHERE IN NIGERIA IS MADAM KARMEN?
+// WHERE IS MADAM KOI KOI?  (the API keeps its original internal name, "karmen")
+// Every rule, string, the map, artifacts and witnesses come from the server,
+// where the admin controls them. The server also owns the clock and scoring.
 // ═══════════════════════════════════════════════════════════════
 
-export interface KarmenCaseChoice {
-  id: string;
-  name: string;
-  zone: string;
-}
-export interface KarmenRound {
-  caseNumber: number;
-  zone: string;
-  clueText: string;
-  choices: KarmenCaseChoice[];
+export type KoiClueField = "clueCulture" | "clueFood" | "clueLandmark" | "clueLanguage" | "clueMineral";
+
+export interface KoiConfig {
+  status: "active" | "maintenance";
+  title: string;
+  characterName: string;
+  badge: string;
+  subtitle: string;
+  tagline: string;
+  gameLength: number;
   timerSeconds: number;
-  leads: number;
-  hintsLeft: number;
-  streak: number;
-  score: number;
+  startLeads: number;
+  startHints: number;
+  choicesPerQuestion: number;
+  points: {
+    correctBase: number;
+    timeBonusPerSecond: number;
+    streakEvery: number;
+    streakBonus: number;
+    wrongPenalty: number;
+    timeoutPenalty: number;
+    skipPenalty: number;
+  };
+  interrogationEvery: number;
+  interrogationHintReward: number;
+  finalChase: { enabled: boolean; clues: number; seconds: number; pointsPerCorrect: number; passOnTimeout: number };
+  clueLabels: Record<KoiClueField, string>;
+  achievements: { key: string; name: string; description: string }[];
+  mapIntroMs: number;
+  revealMs: number;
+  leaderboardEnabled: boolean;
+  soundDefaultOn: boolean;
+  map: { viewBox: string; zoneNames: Record<string, string> };
+  artifacts: { name: string; iconSvg: string | null }[];
+  /** The signed-in user, from the database: nobody is asked for a name. */
+  player: { displayName: string; firstName: string };
+  ready: boolean;
+  notReadyReason: string | null;
 }
 
-export async function startKarmenSession(): Promise<{ sessionId: string; round: KarmenRound }> {
+export async function getKoiConfig(): Promise<KoiConfig> {
+  const { data } = await apiClient.get("/games/karmen/config");
+  return data;
+}
+
+export interface KoiMapRegion {
+  key: string;
+  name: string;
+  zone: string;
+  /** SVG path data */
+  d: string;
+  cx: number;
+  cy: number;
+}
+export interface KoiMap {
+  viewBox: string;
+  zoneNames: Record<string, string>;
+  regions: KoiMapRegion[];
+}
+
+export async function getKoiMap(): Promise<KoiMap> {
+  const { data } = await apiClient.get("/games/karmen/map");
+  return data;
+}
+
+export interface KoiState {
+  score: number;
+  leads: number;
+  streak: number;
+  hintsLeft: number;
+  achievements: string[];
+  /** Round indexes whose artifact has been recovered. */
+  unlockedArtifacts: number[];
+  /** Region keys of the states already played this game (shaded on the map). */
+  visited: string[];
+}
+
+interface KoiViewBase {
+  sessionId: string;
+  index: number;
+  total: number;
+  zone: string;
+  zoneName: string;
+  clueField: KoiClueField;
+  clueLabel: string;
+  /** Sanitised HTML (only <strong>, <em>, <br>). */
+  clueText: string;
+  choices: { key: string; name: string }[];
+  hinted: boolean;
+  state: KoiState;
+}
+export interface KoiRoundView extends KoiViewBase {
+  kind: "round";
+  witness: { label: string; avatarSvg: string | null } | null;
+  timerSeconds: number;
+  secondsLeft: number;
+  clockStarted: boolean;
+  interrogationReady: boolean;
+  interrogationOpen: boolean;
+}
+export interface KoiFinalView extends KoiViewBase {
+  kind: "final";
+  clueIndex: number;
+  clues: number;
+  seconds: number;
+  secondsLeft: number;
+}
+export type KoiView = KoiRoundView | KoiFinalView;
+
+export async function startKoiSession(): Promise<KoiView> {
   const { data } = await apiClient.post("/games/karmen/start");
   return data;
 }
 
-export interface KarmenAnswerResponse {
-  isCorrect: boolean;
-  correctCaseName: string | null;
-  correctCaseZone: string | null;
-  pointsChange: number;
-  bonusStreak: boolean;
-  score: number;
-  leads: number;
-  streak: number;
-  sessionStatus: "in_progress" | "won" | "lost" | "quit";
-  interrogationReady: boolean;
-  nextRound: KarmenRound | null;
-  xpEarned?: number;
+export async function getActiveKoiSession(): Promise<KoiView | null> {
+  const { data } = await apiClient.get("/games/karmen/me/active");
+  return data && data.sessionId ? data : null;
 }
 
-export async function submitKarmenAnswer(
-  sessionId: string,
-  chosenCaseId: string,
-  secondsLeft: number,
-): Promise<KarmenAnswerResponse> {
-  const { data } = await apiClient.post("/games/karmen/answer", { sessionId, chosenCaseId, secondsLeft });
+/** The map intro closed: starts the server's clue clock. */
+export async function beginKoiRound(sessionId: string): Promise<{ secondsLeft: number }> {
+  const { data } = await apiClient.post("/games/karmen/begin", { sessionId });
   return data;
 }
 
-export interface KarmenSkipResponse {
+export type KoiEndReason = "arrested" | "out_of_leads" | "chase_failed" | "walked_away" | "abandoned";
+
+export interface KoiEndSummary {
+  won: boolean;
+  reason: KoiEndReason | null;
   score: number;
-  sessionStatus: string;
-  nextRound: KarmenRound | null;
-  xpEarned?: number;
+  statesCracked: number;
+  statesTotal: number;
+  leads: number;
+  startLeads: number;
+  xpEarned: number;
+  durationSec: number;
+  achievements: { key: string; name: string; description: string }[];
 }
-export async function skipKarmenClue(sessionId: string): Promise<KarmenSkipResponse> {
+
+export interface KoiAnswerResponse {
+  kind: "round" | "final";
+  isCorrect: boolean;
+  timedOut: boolean;
+  chosenKey: string | null;
+  correct: { key: string; name: string; capital: string; slogan: string; minerals: string; notable: string; zone: string } | null;
+  points: number;
+  streakBonus: boolean;
+  secondsLeft: number;
+  newAchievements: { key: string; name: string; description: string }[];
+  artifactIndex: number | null;
+  state: KoiState;
+  status: "in_progress" | "won" | "lost" | "quit";
+  endReason: KoiEndReason | null;
+  end: KoiEndSummary | null;
+  next: KoiView | null;
+}
+
+/** chosenKey = null reports that the countdown reached zero. */
+export async function submitKoiAnswer(sessionId: string, chosenKey: string | null): Promise<KoiAnswerResponse> {
+  const { data } = await apiClient.post("/games/karmen/answer", { sessionId, chosenKey });
+  return data;
+}
+
+export interface KoiSkipResponse {
+  status: KoiAnswerResponse["status"];
+  endReason: KoiEndReason | null;
+  state: KoiState;
+  end: KoiEndSummary | null;
+  next: KoiView | null;
+}
+export async function skipKoiClue(sessionId: string): Promise<KoiSkipResponse> {
   const { data } = await apiClient.post("/games/karmen/skip", { sessionId });
   return data;
 }
 
-export async function useKarmenHint(sessionId: string): Promise<{ hint: string; hintsLeft: number }> {
+export async function useKoiHint(sessionId: string): Promise<{ hint: string; hintsLeft: number }> {
   const { data } = await apiClient.post("/games/karmen/hint", { sessionId });
   return data;
 }
 
-export interface KarmenInterrogation {
+export interface KoiInterrogation {
   question: string;
   options: string[];
   witnessName: string;
   witnessRole: string;
+  witnessSvg: string | null;
 }
-export async function getKarmenInterrogation(sessionId: string): Promise<KarmenInterrogation> {
+export async function getKoiInterrogation(sessionId: string): Promise<KoiInterrogation> {
   const { data } = await apiClient.get("/games/karmen/interrogation", { params: { sessionId } });
   return data;
 }
-export async function answerKarmenInterrogation(
+
+export async function answerKoiInterrogation(
   sessionId: string,
   selectedIndex: number,
-): Promise<{ isCorrect: boolean; correctIndex: number; hintsLeft: number }> {
+): Promise<{ isCorrect: boolean; correctIndex: number; hintsLeft: number; reward: number; secondsLeft: number }> {
   const { data } = await apiClient.post("/games/karmen/interrogation/answer", { sessionId, selectedIndex });
   return data;
 }
 
-export async function quitKarmenSession(sessionId: string): Promise<{ score: number; xpEarned: number }> {
+export async function quitKoiSession(sessionId: string): Promise<{ score: number; xpEarned: number; end: KoiEndSummary }> {
   const { data } = await apiClient.post("/games/karmen/quit", { sessionId });
   return data;
 }
 
-export async function getMyKarmenStats(): Promise<{ highScore: number; gamesPlayed: number }> {
+export interface KoiStats {
+  highScore: number;
+  gamesPlayed: number;
+  gamesWon: number;
+  totalXp: number;
+  hasGameInProgress: boolean;
+}
+export async function getMyKoiStats(): Promise<KoiStats> {
   const { data } = await apiClient.get("/games/karmen/me/stats");
   return data;
 }
 
-export interface KarmenLeaderboardEntry {
+/** One finished game: the rows of the dashboard overview's "games played" summary. */
+export interface KoiGameSummary {
+  id: string;
+  status: "won" | "lost" | "quit";
+  endReason: KoiEndReason | null;
+  score: number;
+  statesCracked: number;
+  statesTotal: number;
+  leadsLeft: number;
+  achievements: string[];
+  xpEarned: number;
+  durationSec: number;
+  playedAt: string;
+}
+export interface KoiHistoryResult {
+  items: KoiGameSummary[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+export async function getMyKoiHistory(params?: { page?: number; limit?: number }): Promise<KoiHistoryResult> {
+  const { data } = await apiClient.get("/games/karmen/me/history", { params });
+  return data;
+}
+
+export interface KoiGameDetail extends KoiGameSummary {
+  answers: {
+    index: number;
+    phase: "round" | "final";
+    stateName: string;
+    capital: string | null;
+    chosenName: string | null;
+    clueLabel: string;
+    isCorrect: boolean;
+    timedOut: boolean;
+    skipped: boolean;
+    secondsLeft: number;
+    points: number;
+  }[];
+}
+export async function getMyKoiGameDetail(sessionId: string): Promise<KoiGameDetail> {
+  const { data } = await apiClient.get(`/games/karmen/me/sessions/${sessionId}`);
+  return data;
+}
+
+export interface KoiLeaderboardEntry {
   rank: number;
   userId: string;
   name: string;
@@ -349,18 +525,18 @@ export interface KarmenLeaderboardEntry {
   incentiveEligible: boolean;
   isCurrentUser: boolean;
 }
-export interface KarmenLeaderboardResult {
-  entries: KarmenLeaderboardEntry[];
+export interface KoiLeaderboardResult {
+  entries: KoiLeaderboardEntry[];
   total: number;
   page: number;
   limit: number;
   totalPages: number;
   periodResetsAt: string;
 }
-export async function getKarmenMonthlyLeaderboard(params?: {
+export async function getKoiMonthlyLeaderboard(params?: {
   page?: number;
   limit?: number;
-}): Promise<KarmenLeaderboardResult> {
+}): Promise<KoiLeaderboardResult> {
   const { data } = await apiClient.get("/games/karmen/leaderboard/monthly", { params });
   return data;
 }

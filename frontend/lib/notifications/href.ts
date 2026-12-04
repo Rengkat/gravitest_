@@ -36,15 +36,16 @@ const STUDENT_ROUTES: RegExp[] = [
   "^/complete-registration$",  // /complete-registration
   "^/dashboard$",  // /dashboard
   "^/dashboard/billing$",  // /dashboard/billing
-  "^/dashboard/challenges$",  // /dashboard/challenges
-  "^/dashboard/challenges/[^/]+$",  // /dashboard/challenges/[id]
-  "^/dashboard/challenges/[^/]+/play$",  // /dashboard/challenges/[id]/play
-  "^/dashboard/challenges/[^/]+/result$",  // /dashboard/challenges/[id]/result
   "^/dashboard/games$",  // /dashboard/games
   "^/dashboard/games/algebra-heist$",  // /dashboard/games/algebra-heist
   "^/dashboard/games/madam-karmen$",  // /dashboard/games/madam-karmen
   "^/dashboard/games/madam-karmen/leaderboard$",  // /dashboard/games/madam-karmen/leaderboard
   "^/dashboard/games/madam-karmen/play$",  // /dashboard/games/madam-karmen/play
+  "^/dashboard/games/madam-koi-koi$",  // /dashboard/games/madam-koi-koi
+  "^/dashboard/games/madam-koi-koi/leaderboard$",  // /dashboard/games/madam-koi-koi/leaderboard
+  "^/dashboard/games/madam-koi-koi/play$",  // /dashboard/games/madam-koi-koi/play
+  "^/dashboard/games/madam-koi-koi/history$",  // /dashboard/games/madam-koi-koi/history
+  "^/dashboard/games/madam-koi-koi/history/[0-9a-f-]{36}$",  // /dashboard/games/madam-koi-koi/history/<id>
   "^/dashboard/games/nigerian-trail$",  // /dashboard/games/nigerian-trail
   "^/dashboard/games/who-wants-tobe-a-scholar$",  // /dashboard/games/who-wants-tobe-a-scholar
   "^/dashboard/games/who-wants-tobe-a-scholar/leaderboard$",  // /dashboard/games/who-wants-tobe-a-scholar/leaderboard
@@ -93,10 +94,6 @@ const ADMIN_ROUTES: RegExp[] = [
   "^/admin/ai-logs/scoring/practice$",  // /admin/ai-logs/scoring/practice
   "^/admin/ai-logs/scoring/practice/[^/]+$",  // /admin/ai-logs/scoring/practice/[id]
   "^/admin/ai-logs/settings$",  // /admin/ai-logs/settings
-  "^/admin/ai-logs/voices$",  // /admin/ai-logs/voices
-  "^/admin/challenges$",  // /admin/challenges
-  "^/admin/challenges/new$",  // /admin/challenges/new
-  "^/admin/challenges/[^/]+$",  // /admin/challenges/[id]
   "^/admin/contents$",  // /admin/contents
   "^/admin/contents/[^/]+$",  // /admin/contents/[id]
   "^/admin/games$",  // /admin/games
@@ -129,6 +126,11 @@ const ADMIN_ROUTES: RegExp[] = [
   "^/dashboard/games/madam-karmen$",  // /dashboard/games/madam-karmen
   "^/dashboard/games/madam-karmen/leaderboard$",  // /dashboard/games/madam-karmen/leaderboard
   "^/dashboard/games/madam-karmen/play$",  // /dashboard/games/madam-karmen/play
+  "^/dashboard/games/madam-koi-koi$",  // /dashboard/games/madam-koi-koi
+  "^/dashboard/games/madam-koi-koi/leaderboard$",  // /dashboard/games/madam-koi-koi/leaderboard
+  "^/dashboard/games/madam-koi-koi/play$",  // /dashboard/games/madam-koi-koi/play
+  "^/dashboard/games/madam-koi-koi/history$",  // /dashboard/games/madam-koi-koi/history
+  "^/dashboard/games/madam-koi-koi/history/[0-9a-f-]{36}$",  // /dashboard/games/madam-koi-koi/history/<id>
   "^/dashboard/games/nigerian-trail$",  // /dashboard/games/nigerian-trail
   "^/dashboard/games/who-wants-tobe-a-scholar$",  // /dashboard/games/who-wants-tobe-a-scholar
   "^/dashboard/games/who-wants-tobe-a-scholar/leaderboard$",  // /dashboard/games/who-wants-tobe-a-scholar/leaderboard

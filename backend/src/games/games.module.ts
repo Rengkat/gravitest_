@@ -3,6 +3,12 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { GamesService } from './games.service';
 import { GamesController } from './games.controller';
 import { ScholarAdminController } from './scholar-admin.controller';
+import { GamesAdminController } from './games-admin.controller';
+import { KarmenSettingsService } from './karmen-settings.service';
+import { KarmenSettingsEntity } from './entities/karmen-settings.entity';
+import { KarmenRegion } from './entities/karmen-region.entity';
+import { KarmenArtifact } from './entities/karmen-artifact.entity';
+import { KarmenWitness } from './entities/karmen-witness.entity';
 import { ScholarSettingsService } from './scholar-settings.service';
 import { ScholarSettingsEntity } from './entities/scholar-settings.entity';
 import { GameSession } from './entities/game-session.entity';
@@ -27,6 +33,7 @@ import { SubscriptionsModule } from 'src/subscriptions/subscriptions.module';
   controllers: [
     GamesController,
     ScholarAdminController,
+    GamesAdminController,
     KarmenController,
     KarmenAdminController,
     WordConnectController,
@@ -35,6 +42,7 @@ import { SubscriptionsModule } from 'src/subscriptions/subscriptions.module';
   providers: [
     GamesService,
     ScholarSettingsService,
+    KarmenSettingsService,
     KarmenService,
     KarmenSeedService,
     WordConnectService,
@@ -44,6 +52,10 @@ import { SubscriptionsModule } from 'src/subscriptions/subscriptions.module';
     TypeOrmModule.forFeature([
       GameSession,
       ScholarSettingsEntity,
+      KarmenSettingsEntity,
+      KarmenRegion,
+      KarmenArtifact,
+      KarmenWitness,
       KarmenCase,
       KarmenInterrogationQuestion,
       KarmenSession,

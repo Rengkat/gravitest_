@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Gamepad2, Crown, Search, Type } from "lucide-react";
 import * as gamesApi from "@/lib/api/games";
 import ScholarRecentGames from "./ScholarRecentGames";
+import KoiRecentGames from "./KoiRecentGames";
 
 // Cross-game progress summary for the dashboard overview. Built to take
 // more games as they're integrated — each entry is just a slug + a
@@ -21,12 +22,12 @@ const GAMES = [
   },
   {
     key: "karmen",
-    name: "Where in Nigeria is Madam Karmen?",
-    href: "/dashboard/games/madam-karmen",
+    name: "Where is Madam Koi Koi?",
+    href: "/dashboard/games/madam-koi-koi",
     icon: Search,
     accent: "text-amber-500",
     unit: "",
-    fetch: () => gamesApi.getMyKarmenStats().then((s) => ({ best: s.highScore, played: s.gamesPlayed })),
+    fetch: () => gamesApi.getMyKoiStats().then((s) => ({ best: s.highScore, played: s.gamesPlayed })),
   },
   {
     key: "word-connect",
@@ -120,6 +121,7 @@ export default function GamesOverviewPanel() {
       )}
 
       {!loading && (stats.scholar?.played ?? 0) > 0 && <ScholarRecentGames />}
+      {!loading && (stats.karmen?.played ?? 0) > 0 && <KoiRecentGames />}
     </div>
   );
 }

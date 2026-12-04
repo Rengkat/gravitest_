@@ -166,6 +166,31 @@ export class GamesService {
       .sort((a, b) => a.subject.localeCompare(b.subject));
   }
 
+  /** All-time numbers for the admin games overview. */
+  async getAdminStats() {
+    const settings = await this.settingsService.get();
+    const raw = await this.sessionRepo
+      .createQueryBuilder('s')
+      .select('COUNT(*)', 'plays')
+      .addSelect('COUNT(DISTINCT s.userId)', 'players')
+      .addSelect('COALESCE(AVG(s.prizeWon), 0)', 'avgScore')
+      .addSelect(`COUNT(*) FILTER (WHERE s.status = 'won')`, 'wins')
+      .where('s.gameSlug = :slug', { slug: SLUG })
+      .andWhere('s.status != :ip', { ip: GameSessionStatus.IN_PROGRESS })
+      .getRawOne();
+    const subjects = await this.getScholarSubjects();
+    const plays = parseInt(raw?.plays ?? '0', 10);
+    return {
+      plays,
+      players: parseInt(raw?.players ?? '0', 10),
+      avgScore: Math.round(parseFloat(raw?.avgScore ?? '0')),
+      winRate: plays ? Math.round((parseInt(raw?.wins ?? '0', 10) / plays) * 100) : 0,
+      content: subjects.reduce((n, x) => n + x.questionCount, 0),
+      ready: settings.status === 'active' && subjects.length > 0,
+      settings,
+    };
+  }
+
   async getAdminOverview() {
     const since = new Date(Date.now() - 30 * 24 * 3600 * 1000);
     const row = await this.sessionRepo
