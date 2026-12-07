@@ -55,6 +55,18 @@ export interface ConfettiPiece {
 const CONFETTI_COLORS = ["#f5c518", "#e8720c", "#27ae60", "#c0392b", "#ff9f45", "#f0e6cc"];
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
+// Auto-close delays used to be one short fixed number, so slower readers lost the card before
+// they finished it. The delay is now whatever the admin set OR the time needed to read the
+// text on the card, whichever is longer, and it stops completely once the player touches the card.
+const MIN_INTRO_MS = 6000;
+const MIN_REVEAL_MS = 7000;
+const MAX_AUTO_MS = 20000;
+const readingMs = (text: string, floor: number, configured = 0) => {
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  const needed = 2500 + words * 330; // ~180 wpm plus time to look at the map
+  return Math.min(MAX_AUTO_MS, Math.max(floor, configured, needed));
+};
+
 export function useKoiGame() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [config, setConfig] = useState<api.KoiConfig | null>(null);
@@ -70,6 +82,7 @@ export function useKoiGame() {
   const [chosenKey, setChosenKey] = useState<string | null>(null);
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
   const [mapModal, setMapModal] = useState<MapModalState | null>(null);
+  const [autoCloseMs, setAutoCloseMs] = useState<number | null>(null); // drives the CTA countdown bar
   const [hintHtml, setHintHtml] = useState<string | null>(null);
   const [interrogation, setInterrogation] = useState<{
     data: api.KoiInterrogation;
@@ -103,13 +116,13 @@ export function useKoiGame() {
   const showToast = useCallback((msg: string) => {
     setToast(msg);
     if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), 2600);
+    toastTimer.current = setTimeout(() => setToast(null), 4000);
   }, []);
 
   const flash = useCallback((text: string, correct: boolean) => {
     const key = Date.now();
     setFeedback({ key, text, correct });
-    setTimeout(() => setFeedback((f) => (f && f.key === key ? null : f)), 1300);
+    setTimeout(() => setFeedback((f) => (f && f.key === key ? null : f)), 1800);
   }, []);
 
   const spawnConfetti = useCallback(() => {
@@ -212,6 +225,7 @@ export function useKoiGame() {
     if (mapAutoTimer.current) clearTimeout(mapAutoTimer.current);
     const gen = genRef.current;
     setMapModal(null);
+    setAutoCloseMs(null);
     armDeadline(v.timerSeconds); // optimistic: the server's reply corrects it
     try {
       const r = await api.beginKoiRound(v.sessionId);
@@ -244,11 +258,13 @@ export function useKoiGame() {
       }
       armDeadline(v.timerSeconds); // shown, not ticking, until the intro closes
       deadlineRef.current = null;
-      const ms = config?.mapIntroMs ?? 2600;
+      const introText = `Reports place ${config?.characterName ?? "her"} somewhere in the ${v.zoneName}. Study the zone, then go question the witness.`;
+      const ms = readingMs(introText, MIN_INTRO_MS, config?.mapIntroMs);
       setMapModal({ mode: "intro", title: "\uD83D\uDEA8 New Sighting", cta: "Let's Investigate \u25B8" });
+      setAutoCloseMs(ms);
       mapAutoTimer.current = setTimeout(() => void beginQuestionPhase(), ms);
     },
-    [armDeadline, beginQuestionPhase, config?.mapIntroMs],
+    [armDeadline, beginQuestionPhase, config?.mapIntroMs, config?.characterName],
   );
 
   // ── Start / resume ──────────────────────────────────────────────────────────
@@ -328,7 +344,15 @@ export function useKoiGame() {
     const fn = advanceFn.current;
     advanceFn.current = null;
     setMapModal(null);
+    setAutoCloseMs(null);
     fn?.();
+  }, []);
+
+  /** The player touched / scrolled the card: they're reading, so never close it on them. */
+  const holdModal = useCallback(() => {
+    if (mapAutoTimer.current) clearTimeout(mapAutoTimer.current);
+    if (advanceTimer.current) clearTimeout(advanceTimer.current); // advanceFn is kept: the Next button still works
+    setAutoCloseMs(null);
   }, []);
 
   const scheduleAdvance = useCallback(
@@ -387,6 +411,7 @@ export function useKoiGame() {
       if (!res || gen !== genRef.current) return;
       setRevealed(res);
       deadlineRef.current = null;
+      if (mapAutoTimer.current) clearTimeout(mapAutoTimer.current);
 
       // ── Final chase: quick per-clue feedback, no map card ──
       if (res.kind === "final") {
@@ -417,7 +442,7 @@ export function useKoiGame() {
         if (res.streakBonus) {
           sound.streak();
           setStreakBanner({ key: Date.now(), text: `STREAK BONUS! +${cfg.points.streakBonus} pts` });
-          setTimeout(() => setStreakBanner(null), 2200);
+          setTimeout(() => setStreakBanner(null), 3200);
         }
         flash(`CORRECT! +${res.points - (res.streakBonus ? cfg.points.streakBonus : 0)}`, true);
       } else {
@@ -426,10 +451,14 @@ export function useKoiGame() {
       }
       if (res.newAchievements.length) showToast(`\u2605 ${res.newAchievements.map((a) => a.name).join(", ")}`);
 
-      await sleep(500);
+      await sleep(900); // let the banner and the choice colours land before the card covers them
       if (gen !== genRef.current) return;
       const ending = !!res.end;
+      const f = res.correct;
+      const factText = f ? `This was ${f.name}. ${f.name} ${f.capital} ${f.slogan} ${f.minerals} ${f.notable}` : "";
+      const revealDelay = readingMs(factText, MIN_REVEAL_MS, cfg.revealMs);
       if (res.correct) {
+        setAutoCloseMs(revealDelay);
         setMapModal({
           mode: "reveal",
           title: res.timedOut ? "\u23F0 Time's Up!" : res.isCorrect ? "\u2705 Case Closed!" : "\u274C She Got Away!",
@@ -442,7 +471,7 @@ export function useKoiGame() {
         if (gen !== genRef.current) return;
         if (res!.end) finish(res!.end);
         else if (res!.next) presentView(res!.next);
-      }, cfg.revealMs);
+      }, revealDelay);
     },
     [config, finish, flash, loadLobby, presentView, scheduleAdvance, showToast, sound],
   );
@@ -500,6 +529,7 @@ export function useKoiGame() {
   const peekMap = useCallback(() => {
     if (answeredRef.current || viewRef.current?.kind === "final") return;
     if (mapAutoTimer.current) clearTimeout(mapAutoTimer.current);
+    setAutoCloseMs(null);
     setMapModal({ mode: "peek", title: "\uD83D\uDDFA\uFE0F Case Map", cta: "Close" });
   }, []);
 
@@ -590,6 +620,8 @@ export function useKoiGame() {
     chosenKey,
     timeLeft,
     mapModal,
+    autoCloseMs,
+    holdModal,
     hintHtml,
     interrogation,
     howtoOpen,

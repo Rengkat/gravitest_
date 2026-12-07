@@ -234,7 +234,22 @@
 .koi-game .state-progress {font-size:.7rem;color:#888;margin-top:.4rem;letter-spacing:1px}
 .koi-game .map-hint-note {font-size:.6rem;color:#777;margin-top:.35rem;text-align:center;letter-spacing:.5px}
 /* MAP MODAL (the "pop") — replaces the old always-visible map panel */
-.koi-game .map-modal-box {max-width:460px;padding:1.4rem 1.2rem;text-align:center}
+.koi-game .map-modal-box {
+  max-width:460px;padding:1.2rem 1.2rem 1rem;text-align:center;
+  display:flex;flex-direction:column;max-height:96%;overflow:hidden;
+}
+.koi-game .map-modal-body {flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
+.koi-game .map-modal-box.reveal .nigeria-map {max-width:260px;margin:0 auto}
+.koi-game .map-modal-box .fact-card {margin-top:.6rem;text-align:left}
+.koi-game .map-modal-cta-wrap {flex-shrink:0;padding-top:.6rem}
+.koi-game .map-modal-cta-wrap .map-modal-cta {margin-top:0}
+.koi-game .map-modal-cta {position:relative;overflow:hidden}
+.koi-game .map-modal-cta .cta-progress {
+  position:absolute;left:0;bottom:0;height:4px;background:rgba(6,14,31,.45);
+  transform-origin:left;animation:cta-countdown linear forwards;
+}
+.koi-game .map-modal-cta.secondary .cta-progress {background:rgba(245,197,24,.6)}
+@keyframes cta-countdown {from{transform:scaleX(1)}to{transform:scaleX(0)}}
 .koi-game .map-modal-progress {
   font-size:.62rem;letter-spacing:2px;text-transform:uppercase;
   color:var(--savanna2);font-weight:700;margin-bottom:.3rem;
@@ -486,7 +501,7 @@
 /* ── END SCREEN ── */
 .koi-game #screen-end {
   align-items:center;justify-content:center;
-  text-align:center;padding:2rem 1rem;
+  text-align:center;padding:1.2rem 1rem;
   position:relative;overflow:hidden;
 }
 .koi-game #screen-end::before {
@@ -495,10 +510,10 @@
 }
 .koi-game .end-content {position:relative;z-index:1;max-width:520px;width:100%}
 .koi-game .end-mugshot {
-  margin:0 auto 1rem;
-  animation:mugshot-pop .6s cubic-bezier(.34,1.56,.64,1);
+  display:flex;justify-content:center;align-items:center;
+  width:100%;margin:0 auto .6rem;
 }
-@keyframes mugshot-pop {0%{transform:scale(0) rotate(-10deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+.koi-game .end-mugshot svg {width:84px;height:84px;display:block}
 .koi-game .end-title {
   font-family:var(--font-display);
   font-size:clamp(2rem,8vw,3.5rem);
@@ -506,9 +521,9 @@
 }
 .koi-game .end-title.win {color:var(--gold);text-shadow:0 0 40px #f5c51888}
 .koi-game .end-title.lose {color:var(--red)}
-.koi-game .end-score {font-family:var(--font-display);font-size:2.5rem;color:#fff;margin:.5rem 0}
-.koi-game .end-detail {font-size:.85rem;color:#aaa;margin-bottom:1.5rem;line-height:1.8}
-.koi-game .achievements-row {display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin-bottom:1.5rem}
+.koi-game .end-score {font-family:var(--font-display);font-size:2.2rem;color:#fff;margin:.2rem 0}
+.koi-game .end-detail {font-size:.85rem;color:#aaa;margin-bottom:1rem;line-height:1.6}
+.koi-game .achievements-row {display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin-bottom:1rem}
 .koi-game .achievement-chip {
   background:rgba(245,197,24,.15);border:1px solid var(--gold);
   border-radius:20px;padding:.3rem .8rem;

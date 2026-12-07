@@ -35,7 +35,10 @@ export function MapModal({ game }: { game: KoiGameApi }) {
     <div className={`modal-overlay${show ? " show" : ""}`} aria-hidden={!show}>
       {show && view && map && mapModal && (
         <motion.div
-          className="modal-box map-modal-box"
+          className={`modal-box map-modal-box${mode === "reveal" ? " reveal" : ""}`}
+          onPointerDown={game.holdModal}
+          onWheel={game.holdModal}
+          onTouchMove={game.holdModal}
           initial={{ scale: 0.9, y: 20, opacity: 0 }}
           animate={{ scale: 1, y: 0, opacity: 1 }}
           transition={{ type: "spring", stiffness: 300, damping: 26 }}
@@ -48,6 +51,7 @@ export function MapModal({ game }: { game: KoiGameApi }) {
           </div>
           <div className={`map-modal-title${mapModal.wrong ? " wrong" : ""}`}>{mapModal.title}</div>
           <div className="map-modal-sub" dangerouslySetInnerHTML={{ __html: sub }} />
+          <div className="map-modal-body">
           <NigeriaMap
             map={map}
             view={view}
@@ -58,14 +62,16 @@ export function MapModal({ game }: { game: KoiGameApi }) {
             canPick={!answered && mode !== "reveal"}
             onPick={(key) => game.pick(key)}
           />
-          <div className="zone-legend">
-            {Object.keys(map.zoneNames).map((z) => (
-              <div className="zone-dot" key={z}>
-                <div className="zone-dot-circle" style={{ background: ZONE_SWATCH[z] ?? "#0a1520" }} />
-                {z.toUpperCase()}
-              </div>
-            ))}
-          </div>
+          {mode !== "reveal" && (
+            <div className="zone-legend">
+              {Object.keys(map.zoneNames).map((z) => (
+                <div className="zone-dot" key={z}>
+                  <div className="zone-dot-circle" style={{ background: ZONE_SWATCH[z] ?? "#0a1520" }} />
+                  {z.toUpperCase()}
+                </div>
+              ))}
+            </div>
+          )}
           {mapModal.fact && (
             <div className="fact-card show">
               <strong>
@@ -87,9 +93,15 @@ export function MapModal({ game }: { game: KoiGameApi }) {
               </div>
             </div>
           )}
-          <button className="map-modal-cta" style={{ display: "block" }} onClick={game.mapCta}>
-            {mapModal.cta}
-          </button>
+          </div>
+          <div className="map-modal-cta-wrap">
+            <button className="map-modal-cta" style={{ display: "block" }} onClick={game.mapCta}>
+              {mapModal.cta}
+              {game.autoCloseMs !== null && mode !== "peek" && (
+                <span key={`${mode}-${view.index}`} className="cta-progress" style={{ animationDuration: `${game.autoCloseMs}ms`, width: "100%" }} aria-hidden />
+              )}
+            </button>
+          </div>
         </motion.div>
       )}
     </div>
