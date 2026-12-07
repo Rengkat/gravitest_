@@ -1,4 +1,6 @@
 export type Difficulty = "Beginner" | "Intermediate" | "Advanced" | "Expert";
+export type GameIconKey = "scholar" | "geography" | "word" | "algebra";
+export type LeaderboardBadge = "crown" | "trophy" | "medal" | "star" | "target" | "letters";
 export type Category = "Quiz" | "History" | "Geography" | "Word" | "Logic" | "Math" | "Strategy";
 
 export interface Game {
@@ -6,7 +8,7 @@ export interface Game {
   title: string;
   description: string;
   longDescription: string;
-  emoji: string;               // big visual emoji for the card
+  icon: GameIconKey;           // key into GameIcon's SVG set (no emoji)
   accentColor: string;         // tailwind gradient string
   glowColor: string;           // box-shadow glow color (CSS variable approach)
   borderColor: string;         // border accent
@@ -33,7 +35,7 @@ export interface LeaderboardEntry {
   avatar: string;
   score: number;
   game: string;
-  badge: string;
+  badge: LeaderboardBadge;
   isCurrentUser?: boolean;
 }
 

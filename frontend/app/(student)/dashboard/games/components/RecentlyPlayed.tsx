@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Clock, Play, ChevronRight } from "lucide-react";
 import { GAMES } from "@/lib/constants/games";
+import { GameIcon } from "./GameIcon";
 
 export default function RecentlyPlayed() {
   const recent = GAMES.filter((g) => g.lastPlayed).sort(
@@ -33,7 +34,7 @@ export default function RecentlyPlayed() {
               <div className="flex items-center gap-3 mb-3">
                 <div
                   className={`w-11 h-11 rounded-full bg-gradient-to-br ${game.accentColor} flex items-center justify-center shadow-md shrink-0`}>
-                  <span className="text-xl leading-none">{game.emoji}</span>
+                  <GameIcon icon={game.icon} size={20} color="#ffffff" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-[13px] font-bold text-white truncate leading-snug">

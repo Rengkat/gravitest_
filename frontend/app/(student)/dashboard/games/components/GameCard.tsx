@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Star, Users, Clock, Trophy, Zap, Sparkles, Play, Lock, TrendingUp } from "lucide-react";
 import { Game } from "@/types/games";
 import { getDifficultyConfig, formatPlayers } from "@/lib/constants/games";
+import { GameIcon } from "./GameIcon";
 
 interface GameCardProps {
   game: Game;
@@ -76,9 +77,7 @@ export default function GameCard({ game }: GameCardProps) {
               {/* Icon circle — perfect aspect ratio via fixed w+h */}
               <div
                 className={`relative w-20 h-20 rounded-full bg-gradient-to-br ${game.accentColor} flex items-center justify-center shadow-xl transition-transform duration-300 group-hover:scale-110`}>
-                <span className="text-4xl leading-none select-none" role="img">
-                  {game.emoji}
-                </span>
+                <GameIcon icon={game.icon} size={38} color="#ffffff" />
               </div>
             </div>
           </div>
@@ -167,13 +166,13 @@ export default function GameCard({ game }: GameCardProps) {
           className="absolute inset-0 rounded-2xl overflow-hidden z-20 pointer-events-none"
           style={{ boxShadow: `0 24px 80px -12px ${game.glowColor}50` }}>
           {/* We don't intercept clicks — let the Link underneath handle it */}
-          <div className="absolute inset-0 bg-gray-950/96 backdrop-blur-sm p-5 flex flex-col justify-between animate-in fade-in duration-200">
+          <div className="absolute inset-0 bg-gray-950 p-5 flex flex-col justify-between animate-in fade-in duration-200">
             {/* Header */}
             <div>
               <div className="flex items-center gap-3 mb-3">
                 <div
                   className={`w-12 h-12 rounded-full bg-gradient-to-br ${game.accentColor} flex items-center justify-center shadow-lg shrink-0`}>
-                  <span className="text-2xl leading-none">{game.emoji}</span>
+                  <GameIcon icon={game.icon} size={22} color="#ffffff" />
                 </div>
                 <div>
                   <h4 className="text-[14px] font-black text-white leading-snug">{game.title}</h4>
@@ -183,7 +182,7 @@ export default function GameCard({ game }: GameCardProps) {
                 </div>
               </div>
 
-              <p className="text-[13px] text-gray-300 leading-relaxed line-clamp-4">
+              <p className="text-[14px] text-gray-200 leading-relaxed">
                 {game.longDescription}
               </p>
             </div>
@@ -192,14 +191,14 @@ export default function GameCard({ game }: GameCardProps) {
             <div>
               <div className="grid grid-cols-3 gap-2 mb-4">
                 {[
-                  { label: "Players", value: formatPlayers(game.players), icon: "👥" },
-                  { label: "Achievements", value: String(game.achievements), icon: "🏆" },
-                  { label: "XP Reward", value: `+${game.xpReward}`, icon: "⚡" },
-                ].map(({ label, value, icon }) => (
+                  { label: "Players", value: formatPlayers(game.players), Icon: Users },
+                  { label: "Achievements", value: String(game.achievements), Icon: Trophy },
+                  { label: "XP Reward", value: `+${game.xpReward}`, Icon: Zap },
+                ].map(({ label, value, Icon }) => (
                   <div
                     key={label}
                     className="bg-gray-800/60 rounded-xl p-2.5 text-center border border-gray-700/50">
-                    <div className="text-lg mb-0.5">{icon}</div>
+                    <Icon size={17} strokeWidth={1.75} className="mx-auto mb-1" style={{ color: game.glowColor }} />
                     <div className="text-[13px] font-bold text-white">{value}</div>
                     <div className="text-[10px] text-gray-500">{label}</div>
                   </div>

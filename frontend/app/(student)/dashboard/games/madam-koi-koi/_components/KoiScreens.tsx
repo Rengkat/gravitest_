@@ -22,16 +22,13 @@ export function MenuScreen({ game }: { game: KoiGameApi }) {
   return (
     <div id="screen-intro" className="screen active">
       <div className="intro-content">
-        <div className="intro-badge">
-          <Svg html={ART.badge} />
-          {config?.badge ?? "\u00A0"}
-        </div>
+        <div className="intro-badge">{config?.badge ?? "\u00A0"}</div>
 
         <motion.div
           className="karmen-svg-wrap"
-          initial={reduce ? false : { opacity: 0, scale: 0.85, y: 10 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
+          initial={reduce ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: "easeOut" }}
         >
           <Svg html={ART.madam} />
         </motion.div>
@@ -41,40 +38,23 @@ export function MenuScreen({ game }: { game: KoiGameApi }) {
         {config?.tagline && <div className="intro-tagline">&ldquo;{config.tagline}&rdquo;</div>}
 
         {config && (
-          <div className="stats-bar">
-            <div className="stat-pill">
-              <Svg html={ART.statStates} />
-              {config.gameLength} States Per Case
-            </div>
-            <div className="stat-pill">
-              <Svg html={ART.statClues} />
-              {clueTypes} Clue Types
-            </div>
-            <div className="stat-pill">
-              <Svg html={ART.statDaily} />
-              {config.timerSeconds}s Per Clue
-            </div>
-          </div>
-        )}
-
-        {/* Who is playing comes from the account: nobody is asked for a name. */}
-        {config && (
-          <div className="name-input-wrap">
-            <label>Lead Detective</label>
-            <div style={{ fontFamily: "var(--font-display)", fontSize: "1.8rem", letterSpacing: 2, color: "var(--gold)" }}>
-              {config.player.displayName}
-            </div>
+          <div className="intro-meta">
+            {config.gameLength} states
+            <span>&middot;</span>
+            {clueTypes} clue types
+            <span>&middot;</span>
+            {config.timerSeconds}s per clue
           </div>
         )}
 
         {resumable && !paused && (
           <div className="resume-card">
-            <div style={{ textAlign: "left", fontSize: ".85rem" }}>
-              <strong style={{ color: "var(--gold)" }}>Investigation in progress</strong>
+            <div style={{ textAlign: "left", fontSize: ".8rem", color: "#8a93a6" }}>
+              <strong style={{ color: "var(--text-light)" }}>Investigation in progress</strong>
               <br />
               Case {resumable.index + 1} of {resumable.total} &middot; {fmt(resumable.state.score)} pts
             </div>
-            <button className="btn-primary" style={{ padding: ".6rem 1.6rem" }} onClick={() => void game.resumeGame()}>
+            <button className="btn-primary" style={{ padding: ".5rem 1.2rem", fontSize: ".8rem" }} onClick={() => void game.resumeGame()}>
               Resume
             </button>
           </div>
@@ -89,11 +69,9 @@ export function MenuScreen({ game }: { game: KoiGameApi }) {
         ) : (
           <div className="intro-buttons">
             <button className="btn-primary" disabled={!config || starting} onClick={() => void game.startGame()}>
-              <Svg html={ART.btnBegin} />
               {starting ? "Opening case file\u2026" : resumable ? "Start New Investigation" : "Begin Investigation"}
             </button>
             <button className="btn-secondary" disabled={!config} onClick={() => game.setHowtoOpen(true)}>
-              <Svg html={ART.btnHowTo} />
               How to Play
             </button>
           </div>
@@ -106,19 +84,15 @@ export function MenuScreen({ game }: { game: KoiGameApi }) {
           </button>
         )}
 
+        {/* Who is playing comes from the account: nobody is asked for a name. */}
+        {config && (
+          <div className="intro-player">
+            Playing as <strong>{config.player.displayName}</strong>
+          </div>
+        )}
         {stats && stats.gamesPlayed > 0 && (
-          <div className="highscores-preview">
-            <h4>Your Record</h4>
-            <div className="hs-row">
-              <span>Best score</span>
-              <span className="hs-score">{fmt(stats.highScore)}</span>
-            </div>
-            <div className="hs-row">
-              <span>Investigations</span>
-              <span>
-                {stats.gamesPlayed} ({stats.gamesWon} solved)
-              </span>
-            </div>
+          <div className="intro-record">
+            Best <b>{fmt(stats.highScore)}</b> &middot; {stats.gamesPlayed} played &middot; {stats.gamesWon} solved
           </div>
         )}
 

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Trophy, Users, Star, Play, Sparkles, Clock } from "lucide-react";
 import { GAMES } from "@/lib/constants/games";
+import { GameIcon } from "./GameIcon";
 
 export default function FeaturedGameBanner() {
   const featured = GAMES.find((g) => g.isFeatured) ?? GAMES[1];
@@ -36,8 +37,8 @@ export default function FeaturedGameBanner() {
           </div>
 
           <div className="flex items-center gap-4 mb-3">
-            <div className="w-16 h-16 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center text-4xl shadow-xl">
-              {featured.emoji}
+            <div className="w-16 h-16 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-xl">
+              <GameIcon icon={featured.icon} size={30} color="#ffffff" />
             </div>
             <div>
               <h2 className="text-2xl md:text-3xl font-black text-white leading-tight">

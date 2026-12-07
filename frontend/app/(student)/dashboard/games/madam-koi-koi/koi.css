@@ -38,103 +38,77 @@
 .koi-game #screen-game.screen.active {
   height:100%;min-height:0;overflow:hidden;
 }
-/* ── INTRO ── */
+/* ── INTRO (landing) — one accent colour, lots of air ── */
 .koi-game #screen-intro {
   align-items:center;justify-content:center;
-  text-align:center;padding:2rem 1rem;
+  text-align:center;padding:2.5rem 1.25rem;
   position:relative;overflow:hidden;
 }
 .koi-game #screen-intro::before {
-  content:'';position:absolute;inset:0;
-  background:linear-gradient(135deg,#0d3d1e 0%,#060e1f 50%,#1a0a00 100%);
-  z-index:0;
+  content:'';position:absolute;inset:0;z-index:0;
+  background:
+    radial-gradient(ellipse 55% 40% at 50% 18%,rgba(245,197,24,.09),transparent 70%),
+    linear-gradient(180deg,#0a1a14 0%,var(--night) 65%);
 }
-.koi-game .intro-content {position:relative;z-index:1;max-width:620px;width:100%}
+.koi-game .intro-content {
+  position:relative;z-index:1;width:100%;max-width:420px;
+  display:flex;flex-direction:column;align-items:center;
+}
 .koi-game .intro-badge {
-  display:inline-flex;align-items:center;gap:.4rem;
-  background:var(--savanna);color:#fff;
-  font-size:.7rem;font-weight:700;letter-spacing:3px;
-  text-transform:uppercase;padding:5px 18px;
-  border-radius:30px;margin-bottom:1rem;
-  animation:pulse-badge 2s ease-in-out infinite;
+  font-size:.66rem;font-weight:600;letter-spacing:3px;text-transform:uppercase;
+  color:var(--savanna2);margin-bottom:1.4rem;
 }
-@keyframes pulse-badge {0%,100%{opacity:1}50%{opacity:.7}}
 .koi-game .karmen-svg-wrap {
-  margin:1.2rem auto;
-  filter:drop-shadow(0 0 40px #f5c51866);
-  animation:float-karmen 3s ease-in-out infinite;
-  width:140px;height:140px;display:flex;align-items:center;justify-content:center;
+  width:96px;height:96px;margin:0 auto 1.2rem;
+  display:flex;align-items:center;justify-content:center;
+  filter:drop-shadow(0 10px 24px rgba(245,197,24,.16));
 }
-@keyframes float-karmen {0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+.koi-game .karmen-svg-wrap svg {width:100%;height:100%}
 .koi-game .intro-title {
   font-family:var(--font-display);
-  font-size:clamp(2rem,8vw,4.5rem);
-  line-height:1;color:var(--gold);
-  text-shadow:0 0 40px #f5c51844,3px 3px 0 #7a4a00;
-  margin-bottom:.3rem;letter-spacing:2px;
+  font-size:clamp(2.4rem,9vw,3.6rem);
+  line-height:1;color:var(--gold);letter-spacing:3px;
+  margin-bottom:.5rem;
 }
-.koi-game .intro-subtitle {font-size:clamp(1rem,4vw,1.4rem);color:var(--savanna2);font-weight:700;margin-bottom:.4rem}
-.koi-game .intro-tagline {font-size:.85rem;color:#aaa;margin-bottom:2rem;font-style:italic;line-height:1.6}
-.koi-game .stats-bar {
-  display:flex;gap:1rem;justify-content:center;
-  margin-bottom:1.5rem;flex-wrap:wrap;
+.koi-game .intro-subtitle {
+  font-size:1rem;font-weight:500;color:var(--text-light);opacity:.85;margin-bottom:.6rem;
 }
-.koi-game .stat-pill {
-  background:rgba(245,197,24,.1);border:1px solid var(--gold);
-  border-radius:20px;padding:.3rem .9rem;
-  font-size:.72rem;font-weight:700;color:var(--gold);
-  display:flex;align-items:center;gap:.4rem;
+.koi-game .intro-tagline {
+  font-size:.85rem;color:#8a93a6;font-style:italic;line-height:1.6;
+  max-width:340px;margin-bottom:1.4rem;
 }
-.koi-game .name-input-wrap {
-  margin:1rem 0;display:flex;
-  flex-direction:column;align-items:center;gap:.5rem;
+.koi-game .intro-meta {
+  font-size:.68rem;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;
+  color:#7d869a;margin-bottom:2rem;
 }
-.koi-game .name-input-wrap label {
-  font-size:.78rem;color:var(--gold);
-  letter-spacing:2px;text-transform:uppercase;font-weight:700;
+.koi-game .intro-meta span {margin:0 .55rem;opacity:.5}
+.koi-game .intro-buttons {
+  display:flex;flex-direction:column;align-items:stretch;gap:.6rem;
+  width:100%;max-width:280px;
 }
-.koi-game .name-input-wrap input {
-  background:rgba(255,255,255,.07);
-  border:2px solid var(--gold);border-radius:10px;
-  color:#fff;font-family:var(--font-body);
-  font-size:1.05rem;font-weight:700;
-  padding:.6rem 1.2rem;text-align:center;
-  width:260px;transition:all .3s;
-}
-.koi-game .name-input-wrap input:focus {
-  background:rgba(245,197,24,.1);
-  box-shadow:0 0 0 3px #f5c51844;outline:none;
-}
-.koi-game .intro-buttons {display:flex;flex-direction:column;align-items:center;gap:.7rem}
 .koi-game .btn-primary {
-  background:linear-gradient(135deg,var(--savanna) 0%,#c0550a 100%);
-  color:#fff;font-size:1.1rem;font-weight:800;
-  padding:.85rem 2.5rem;border-radius:50px;
-  letter-spacing:1px;box-shadow:0 6px 24px #e8720c55;
-  transition:all .2s;text-transform:uppercase;
-  display:inline-flex;align-items:center;gap:.5rem;
+  background:var(--savanna);color:#fff;
+  font-size:.95rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+  padding:.9rem 2rem;border-radius:12px;
+  box-shadow:0 6px 20px rgba(232,114,12,.25);
+  transition:transform .15s,background .15s,box-shadow .15s;
+  display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
 }
-.koi-game .btn-primary:hover {transform:translateY(-3px);box-shadow:0 12px 32px #e8720c77}
+.koi-game .btn-primary:hover {background:var(--savanna2);transform:translateY(-1px);box-shadow:0 10px 26px rgba(232,114,12,.32)}
 .koi-game .btn-primary:active {transform:translateY(0)}
+.koi-game .btn-primary:disabled {opacity:.6;cursor:default;transform:none}
 .koi-game .btn-secondary {
-  background:transparent;border:2px solid var(--gold);
-  color:var(--gold);font-size:.85rem;font-weight:700;
-  padding:.5rem 1.5rem;border-radius:30px;letter-spacing:1px;
-  transition:all .2s;display:inline-flex;align-items:center;gap:.4rem;
+  background:transparent;border:1px solid rgba(255,255,255,.16);
+  color:var(--text-light);font-size:.85rem;font-weight:600;
+  padding:.7rem 1.5rem;border-radius:12px;letter-spacing:.5px;
+  transition:border-color .15s,color .15s;
+  display:inline-flex;align-items:center;justify-content:center;gap:.45rem;
 }
-.koi-game .btn-secondary:hover {background:var(--gold);color:var(--night)}
-.koi-game .highscores-preview {
-  margin-top:1.5rem;
-  background:rgba(255,255,255,.04);
-  border:1px solid #ffffff11;border-radius:12px;
-  padding:.8rem 1.2rem;font-size:.8rem;
-}
-.koi-game .highscores-preview h4 {
-  color:var(--gold);font-size:.7rem;
-  letter-spacing:2px;text-transform:uppercase;margin-bottom:.5rem;
-  display:flex;align-items:center;gap:.4rem;
-}
-.koi-game .hs-entry {display:flex;justify-content:space-between;gap:1rem;color:#ccc;padding:2px 0}
+.koi-game .btn-secondary:hover {border-color:var(--gold);color:var(--gold)}
+.koi-game .intro-player {margin-top:2rem;font-size:.78rem;color:#8a93a6}
+.koi-game .intro-player strong {color:var(--text-light);font-weight:600}
+.koi-game .intro-record {margin-top:.35rem;font-size:.74rem;color:#6f788c}
+.koi-game .intro-record b {color:var(--text-light);font-weight:600}
 /* ── GAME SCREEN ── */
 .koi-game #screen-game {
   flex-direction:column;padding:0;
@@ -601,10 +575,10 @@
 .koi-game .koi-center { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 2rem 1rem; text-align: center; }
 .koi-game .koi-notice { max-width: 460px; padding: 1.6rem; border-radius: 16px; background: var(--panel-bg); border: 1px solid var(--border-glow); }
 .koi-game .koi-error { color: #ff7b6b; font-weight: 700; font-size: .85rem; margin-top: .8rem; }
-.koi-game .intro-links { display: flex; gap: 1.4rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem; }
-.koi-game .koi-link { background: none; color: rgba(245,197,24,.75); font-weight: 700; font-size: .8rem; letter-spacing: 2px; text-transform: uppercase; text-decoration: underline; text-underline-offset: 4px; }
-.koi-game .koi-link:hover { color: var(--gold); }
-.koi-game .resume-card { display: flex; align-items: center; gap: 1rem; justify-content: center; flex-wrap: wrap; margin: 1rem auto; padding: .8rem 1.2rem; border: 1px solid var(--border-glow); border-radius: 14px; background: rgba(245,197,24,.06); max-width: 460px; }
+.koi-game .intro-links { display: flex; gap: 1.6rem; justify-content: center; flex-wrap: wrap; margin-top: 1.6rem; }
+.koi-game .koi-link { background:none; color:#8a93a6; font-weight:600; font-size:.75rem; letter-spacing:1.5px; text-transform:uppercase; transition:color .15s; }
+.koi-game .koi-link:hover { color:var(--gold); }
+.koi-game .resume-card { display: flex; align-items: center; gap: 1rem; justify-content: space-between; flex-wrap: wrap; width: 100%; max-width: 320px; margin: 0 auto 1rem; padding: .75rem 1rem; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; background: rgba(255,255,255,.04); }
 .koi-game .rapid-hint-note { font-size: .72rem; color: rgba(240,230,204,.5); text-align: center; }
 .koi-game .map-pin-drop { animation: koiPinDrop .55s cubic-bezier(.2,1.3,.4,1) both; transform-box: fill-box; transform-origin: 50% 100%; }
 @keyframes koiPinDrop { 0% { transform: translateY(-40px) scale(.4); opacity: 0; } 100% { transform: none; opacity: 1; } }

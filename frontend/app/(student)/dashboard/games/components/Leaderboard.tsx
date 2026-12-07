@@ -2,6 +2,7 @@
 
 import { Trophy, TrendingUp, ChevronRight } from "lucide-react";
 import { LEADERBOARD } from "@/lib/constants/games";
+import { BadgeIcon } from "./GameIcon";
 
 export default function Leaderboard() {
   const topThree = LEADERBOARD.filter((e) => e.rank <= 3);
@@ -39,7 +40,9 @@ export default function Leaderboard() {
             const cfg = PODIUM_CONFIG[i];
             return (
               <div key={player.rank} className="flex flex-col items-center">
-                <div className="text-2xl mb-1">{player.badge}</div>
+                <div className="mb-1.5 flex justify-center">
+                  <BadgeIcon badge={player.badge} size={24} />
+                </div>
                 <div className="w-12 h-12 rounded-full bg-gradient-to-br from-gray-700 to-gray-600 border-2 border-gray-600 flex items-center justify-center text-[13px] font-black text-white mb-2 shadow-lg">
                   {player.avatar}
                 </div>
@@ -93,7 +96,7 @@ function LeaderboardRow({ entry }: { entry: (typeof LEADERBOARD)[0] }) {
       </div>
 
       {/* Badge */}
-      <span className="text-lg">{entry.badge}</span>
+      <BadgeIcon badge={entry.badge} size={18} />
 
       {/* Avatar */}
       <div
