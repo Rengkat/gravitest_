@@ -77,9 +77,9 @@ export const GAMES: Game[] = [
   {
     id: "word-connect",
     title: "Word Connect",
-    description: "Build words from letter tiles and master subject vocabulary",
+    description: "Solve interlocking clues in any subject and fill the wooden board",
     longDescription:
-      "Crossword meets Scrabble in this addictive word-building game. Drag and snap letter tiles to form subject-specific vocabulary words. Unlock new tile sets for Math, Science, English Literature, and Social Studies!",
+      "A crossword-style word game. Read each clue, spell the answer from a circle of letters (beware the decoys) and watch words cross on shared letters. Pick from 18 school subjects — from Mathematics and Physics to Government and Commerce — with a deep bank of puzzles that climb from easy to hard. Earn cash and XP, and climb the monthly leaderboard.",
     emoji: "🔤",
     accentColor: "from-sky-400 via-blue-400 to-indigo-500",
     glowColor: "#3B82F6",
@@ -90,7 +90,7 @@ export const GAMES: Game[] = [
     duration: "5–15 min",
     difficulty: "Beginner",
     category: "Word",
-    tags: ["Word", "Vocabulary", "Puzzle", "Spelling"],
+    tags: ["Word", "Vocabulary", "Crossword", "Puzzle"],
     path: "/dashboard/games/word-connect",
     isPopular: true,
     achievements: 8,

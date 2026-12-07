@@ -541,9 +541,27 @@ export async function getKoiMonthlyLeaderboard(params?: {
   return data;
 }
 
-// ═══════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════
 // WORD CONNECT
-// ═══════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════
+
+export type WordConnectDifficulty = "easy" | "medium" | "hard";
+export type GameStatus = "active" | "beta" | "maintenance" | "disabled";
+
+/** Live rules from the server — the UI never hard-codes hearts or rewards. */
+export interface WordConnectConfig {
+  status: GameStatus;
+  livesPerLevel: number;
+  baseReward: number;
+  perfectBonus: number;
+  levelsPerGame: number;
+  leaderboardEnabled: boolean;
+}
+
+export async function getWordConnectConfig(): Promise<WordConnectConfig> {
+  const { data } = await apiClient.get("/games/word-connect/config");
+  return data;
+}
 
 export interface WordConnectSubject {
   subjectKey: string;
@@ -551,6 +569,14 @@ export interface WordConnectSubject {
   icon: string;
   color: string;
   puzzleCount: number;
+  levelsPerGame: number;
+  puzzlesDiscovered: number;
+  bestScore: number;
+}
+
+export async function getWordConnectSubjects(): Promise<WordConnectSubject[]> {
+  const { data } = await apiClient.get("/games/word-connect/subjects");
+  return data;
 }
 
 export interface WordConnectSafeWord {
@@ -569,16 +595,13 @@ export interface WordConnectLevel {
   totalLevels: number;
   subjectKey: string;
   subjectName: string;
+  difficulty: WordConnectDifficulty;
   words: WordConnectSafeWord[];
   tiles: string[];
   activeWordIndex: number;
   lives: number;
+  maxLives: number;
   cash: number;
-}
-
-export async function getWordConnectSubjects(): Promise<WordConnectSubject[]> {
-  const { data } = await apiClient.get("/games/word-connect/subjects");
-  return data;
 }
 
 export async function startWordConnectSession(
@@ -591,15 +614,16 @@ export async function startWordConnectSession(
 export interface WordConnectSubmitResponse {
   isCorrect: boolean;
   earned: number;
-  revealedWord?: string;
   cash: number;
   lives: number;
   levelComplete: boolean;
+  levelCleared: boolean;
   sessionFinished: boolean;
-  nextLevel: WordConnectLevel | null;
-  solution?: string[];
-  currentLevel: WordConnectLevel | null;
+  revealed?: { index: number; letters: string };
+  /** The level to continue with (same level updated, or the next one). Null when the game is over. */
+  level: WordConnectLevel | null;
   xpEarned?: number;
+  totals?: { totalWordsSolved: number; levelsCleared: number };
 }
 
 export async function submitWordConnectWord(
@@ -607,7 +631,11 @@ export async function submitWordConnectWord(
   wordIndex: number,
   guess: string,
 ): Promise<WordConnectSubmitResponse> {
-  const { data } = await apiClient.post("/games/word-connect/word", { sessionId, wordIndex, guess });
+  const { data } = await apiClient.post("/games/word-connect/word", {
+    sessionId,
+    wordIndex,
+    guess,
+  });
   return data;
 }
 
@@ -618,7 +646,23 @@ export async function quitWordConnectSession(
   return data;
 }
 
-export async function getMyWordConnectStats(): Promise<{ highScore: number; gamesPlayed: number }> {
+export interface WordConnectStats {
+  highScore: number;
+  gamesPlayed: number;
+  wordsSolved: number;
+  levelsCleared: number;
+  totalEarned: number;
+  totalXp: number;
+  lastPlayedAt: string | null;
+  bestSubject: {
+    subjectKey: string;
+    subjectName: string;
+    icon: string;
+    bestScore: number;
+  } | null;
+}
+
+export async function getMyWordConnectStats(): Promise<WordConnectStats> {
   const { data } = await apiClient.get("/games/word-connect/me/stats");
   return data;
 }
@@ -634,18 +678,51 @@ export interface WordConnectLeaderboardEntry {
   incentiveEligible: boolean;
   isCurrentUser: boolean;
 }
+
 export interface WordConnectLeaderboardResult {
   entries: WordConnectLeaderboardEntry[];
+  currentUserEntry: WordConnectLeaderboardEntry | null;
   total: number;
   page: number;
   limit: number;
   totalPages: number;
   periodResetsAt: string;
 }
+
 export async function getWordConnectMonthlyLeaderboard(params?: {
   page?: number;
   limit?: number;
 }): Promise<WordConnectLeaderboardResult> {
   const { data } = await apiClient.get("/games/word-connect/leaderboard/monthly", { params });
+  return data;
+}
+
+// ═══════════════════════════════════════════════
+// CROSS-GAME OVERVIEW (dashboard + hub)
+// ═══════════════════════════════════════════════
+
+export interface StudentGameOverview {
+  id: string;
+  name: string;
+  gamesPlayed: number;
+  bestScore: number;
+  totalXp: number;
+  lastPlayedAt: string | null;
+}
+
+export async function getMyGamesOverview(): Promise<StudentGameOverview[]> {
+  const { data } = await apiClient.get("/games/overview/me");
+  return data;
+}
+
+export interface GameCrowdSummary {
+  id: string;
+  players: number;
+  plays: number;
+  completionRate: number;
+}
+
+export async function getGamesSummary(): Promise<GameCrowdSummary[]> {
+  const { data } = await apiClient.get("/games/overview/summary");
   return data;
 }

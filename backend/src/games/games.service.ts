@@ -117,7 +117,8 @@ export class GamesService {
     const map = new Map<string, Record<Tier, number>>();
     for (const r of rows) {
       const b = map.get(r.subject) ?? { easy: 0, medium: 0, hard: 0 };
-      if (TIERS.includes(r.difficulty as Tier)) b[r.difficulty as Tier] += r.count;
+      if (TIERS.includes(r.difficulty as Tier))
+        b[r.difficulty as Tier] += r.count;
       map.set(r.subject, b);
     }
     return map;
@@ -131,19 +132,26 @@ export class GamesService {
   private canHost(b: Record<Tier, number>, s: ScholarSettings): boolean {
     const total = b.easy + b.medium + b.hard;
     if (total < this.neededFor(s)) return false;
-    return s.difficultyProgression ? planTiers(b, s.questionsPerGame) !== null : true;
+    return s.difficultyProgression
+      ? planTiers(b, s.questionsPerGame) !== null
+      : true;
   }
 
   // Subjects the student can actually pick: enough *playable* questions
   // (has an answer key + options) for a full game, and not switched off.
-  async getScholarSubjects(): Promise<{ subject: Subject; questionCount: number }[]> {
+  async getScholarSubjects(): Promise<
+    { subject: Subject; questionCount: number }[]
+  > {
     const s = await this.settingsService.get();
     const buckets = await this.subjectBuckets();
     const out: { subject: Subject; questionCount: number }[] = [];
     for (const [subject, b] of buckets) {
       if (s.enabledSubjects && !s.enabledSubjects.includes(subject)) continue;
       if (!this.canHost(b, s)) continue;
-      out.push({ subject: subject as Subject, questionCount: b.easy + b.medium + b.hard });
+      out.push({
+        subject: subject as Subject,
+        questionCount: b.easy + b.medium + b.hard,
+      });
     }
     return out.sort((x, y) => x.subject.localeCompare(y.subject));
   }
@@ -164,31 +172,6 @@ export class GamesService {
         needed: this.neededFor(s),
       }))
       .sort((a, b) => a.subject.localeCompare(b.subject));
-  }
-
-  /** All-time numbers for the admin games overview. */
-  async getAdminStats() {
-    const settings = await this.settingsService.get();
-    const raw = await this.sessionRepo
-      .createQueryBuilder('s')
-      .select('COUNT(*)', 'plays')
-      .addSelect('COUNT(DISTINCT s.userId)', 'players')
-      .addSelect('COALESCE(AVG(s.prizeWon), 0)', 'avgScore')
-      .addSelect(`COUNT(*) FILTER (WHERE s.status = 'won')`, 'wins')
-      .where('s.gameSlug = :slug', { slug: SLUG })
-      .andWhere('s.status != :ip', { ip: GameSessionStatus.IN_PROGRESS })
-      .getRawOne();
-    const subjects = await this.getScholarSubjects();
-    const plays = parseInt(raw?.plays ?? '0', 10);
-    return {
-      plays,
-      players: parseInt(raw?.players ?? '0', 10),
-      avgScore: Math.round(parseFloat(raw?.avgScore ?? '0')),
-      winRate: plays ? Math.round((parseInt(raw?.wins ?? '0', 10) / plays) * 100) : 0,
-      content: subjects.reduce((n, x) => n + x.questionCount, 0),
-      ready: settings.status === 'active' && subjects.length > 0,
-      settings,
-    };
   }
 
   async getAdminOverview() {
@@ -214,6 +197,34 @@ export class GamesService {
     };
   }
 
+  /** Card stats for the admin Games dashboard (all-time, finished games only). */
+  async getAdminStats() {
+    const settings = await this.settingsService.get();
+    const row = await this.sessionRepo
+      .createQueryBuilder('s')
+      .select('COUNT(*)', 'plays')
+      .addSelect('COUNT(DISTINCT s.userId)', 'players')
+      .addSelect('COALESCE(AVG(s.prizeWon), 0)', 'avgScore')
+      .addSelect(`COUNT(*) FILTER (WHERE s.status = 'won')`, 'wins')
+      .where('s.gameSlug = :slug', { slug: SLUG })
+      .andWhere('s.status != :ip', { ip: GameSessionStatus.IN_PROGRESS })
+      .getRawOne();
+    const subjects = await this.getScholarSubjects();
+    const content = subjects.reduce((n, s) => n + s.questionCount, 0);
+    const plays = parseInt(row?.plays ?? '0', 10);
+    return {
+      settings,
+      plays,
+      players: parseInt(row?.players ?? '0', 10),
+      avgScore: Math.round(parseFloat(row?.avgScore ?? '0')),
+      winRate: plays
+        ? Math.round((parseInt(row?.wins ?? '0', 10) / plays) * 100)
+        : 0,
+      content,
+      ready: content >= settings.questionsPerGame,
+    };
+  }
+
   // ───────────────────────── START / RESUME ─────────────────────────
 
   async startScholarSession(
@@ -222,10 +233,14 @@ export class GamesService {
   ): Promise<ScholarSessionView> {
     const s = await this.settingsService.get();
     if (s.status !== 'active') {
-      throw new ServiceUnavailableException('Who Wants to Be a Scholar is paused right now. Please check back soon.');
+      throw new ServiceUnavailableException(
+        'Who Wants to Be a Scholar is paused right now. Please check back soon.',
+      );
     }
     if (s.enabledSubjects && !s.enabledSubjects.includes(dto.subject)) {
-      throw new BadRequestException(`${dto.subject} isn't available for this game right now.`);
+      throw new BadRequestException(
+        `${dto.subject} isn't available for this game right now.`,
+      );
     }
 
     const buckets = await this.subjectBuckets();
@@ -298,7 +313,10 @@ export class GamesService {
   ): Promise<string[]> {
     const total = s.questionsPerGame;
     if (!s.difficultyProgression) {
-      return this.questionsService.pickGameQuestionIds({ subject, limit: total });
+      return this.questionsService.pickGameQuestionIds({
+        subject,
+        limit: total,
+      });
     }
     const plan = planTiers(b, total)!;
     const need: Record<Tier, number> = { easy: 0, medium: 0, hard: 0 };
@@ -337,7 +355,10 @@ export class GamesService {
     });
     if (!session) return null;
     const cfg = this.cfgOf(session);
-    if (session.questionStartedAt && hasTimedOut(session.questionStartedAt, cfg.timePerQuestionSec)) {
+    if (
+      session.questionStartedAt &&
+      hasTimedOut(session.questionStartedAt, cfg.timePerQuestionSec)
+    ) {
       // The clock ran out while they were away — that is a timeout, not a free pause.
       await this.resolveTimeoutWhileAway(session.id);
       return null;
@@ -359,8 +380,11 @@ export class GamesService {
       if (session.questionIds[idx] !== questionId) {
         throw new BadRequestException('That is not the current question.');
       }
-      const [q] = await this.questionsService.getGameQuestionsByIds([questionId]);
-      if (!q) throw new BadRequestException('This question is no longer available.');
+      const [q] = await this.questionsService.getGameQuestionsByIds([
+        questionId,
+      ]);
+      if (!q)
+        throw new BadRequestException('This question is no longer available.');
 
       const labels = (q.options ?? []).map((o) => o.label);
       const startedAt = session.questionStartedAt ?? new Date();
@@ -368,18 +392,25 @@ export class GamesService {
       const elapsedMs = Date.now() - startedAt.getTime();
       // selectedLabel === null is the client reporting "time's up". Only believe it
       // when the server clock agrees (2s of skew allowed) - otherwise it is a way to dodge a question.
-      if (selectedLabel === null && (limit <= 0 || elapsedMs < (limit - 2) * 1000)) {
+      if (
+        selectedLabel === null &&
+        (limit <= 0 || elapsedMs < (limit - 2) * 1000)
+      ) {
         throw new BadRequestException('There is still time left on the clock.');
       }
       // A late click (past the limit + network grace) is a timeout whatever it picked.
       const timedOut = selectedLabel === null || hasTimedOut(startedAt, limit);
       if (!timedOut && !labels.includes(selectedLabel as string)) {
-        throw new BadRequestException('That option does not exist for this question.');
+        throw new BadRequestException(
+          'That option does not exist for this question.',
+        );
       }
 
-      const correctLabel = await this.questionsService.getCorrectLabel(questionId);
+      const correctLabel =
+        await this.questionsService.getCorrectLabel(questionId);
       // A question whose answer key vanished mid-game is void: never punish the player for it.
-      const isCorrect = !timedOut && (correctLabel === null || correctLabel === selectedLabel);
+      const isCorrect =
+        !timedOut && (correctLabel === null || correctLabel === selectedLabel);
 
       const hints = session.currentHints ?? {};
       const entry: ScholarAnswerLogEntry = {
@@ -390,15 +421,20 @@ export class GamesService {
         isCorrect,
         timedOut,
         timeTakenMs: Math.min(
-          cfg.timePerQuestionSec > 0 ? (cfg.timePerQuestionSec + 3) * 1000 : Number.MAX_SAFE_INTEGER,
+          cfg.timePerQuestionSec > 0
+            ? (cfg.timePerQuestionSec + 3) * 1000
+            : Number.MAX_SAFE_INTEGER,
           Math.max(0, Date.now() - startedAt.getTime()),
         ),
         lifelines: hints.used ?? [],
         prizeAfter: 0,
-        ...(hints.skipped?.length ? { skippedQuestionId: hints.skipped[0] } : {}),
+        ...(hints.skipped?.length
+          ? { skippedQuestionId: hints.skipped[0] }
+          : {}),
       };
 
-      let ended: { status: GameSessionStatus; reason: GameEndReason } | null = null;
+      let ended: { status: GameSessionStatus; reason: GameEndReason } | null =
+        null;
       if (isCorrect) {
         session.correctCount += 1;
         session.prizeWon = cfg.prizeLadder[idx];
@@ -407,9 +443,16 @@ export class GamesService {
           ended = { status: GameSessionStatus.WON, reason: 'jackpot' };
         }
       } else {
-        session.prizeWon = guaranteedPrize(cfg.prizeLadder, cfg.milestoneIndexes, idx);
+        session.prizeWon = guaranteedPrize(
+          cfg.prizeLadder,
+          cfg.milestoneIndexes,
+          idx,
+        );
         entry.prizeAfter = session.prizeWon;
-        ended = { status: GameSessionStatus.LOST, reason: timedOut ? 'timeout' : 'wrong' };
+        ended = {
+          status: GameSessionStatus.LOST,
+          reason: timedOut ? 'timeout' : 'wrong',
+        };
       }
       session.answerLog = [...session.answerLog, entry];
 
@@ -417,12 +460,21 @@ export class GamesService {
         this.markEnded(session, cfg, ended.status, ended.reason);
       } else {
         session.currentIndex = idx + 1;
-        session.questionStartedAt = new Date(Date.now() + QUESTION_CLOCK_DELAY_MS.next);
+        session.questionStartedAt = new Date(
+          Date.now() + QUESTION_CLOCK_DELAY_MS.next,
+        );
         session.currentHints = null;
         session.fiftyFiftyRemoved = null;
       }
       await em.save(session);
-      return { session, cfg, isCorrect, timedOut, correctLabel, ended: !!ended };
+      return {
+        session,
+        cfg,
+        isCorrect,
+        timedOut,
+        correctLabel,
+        ended: !!ended,
+      };
     });
 
     const { session, cfg } = result;
@@ -435,7 +487,11 @@ export class GamesService {
       status: session.status,
       endReason: session.endReason,
       prizeWon: session.prizeWon,
-      guaranteedPrize: guaranteedPrize(cfg.prizeLadder, cfg.milestoneIndexes, session.currentIndex),
+      guaranteedPrize: guaranteedPrize(
+        cfg.prizeLadder,
+        cfg.milestoneIndexes,
+        session.currentIndex,
+      ),
       correctCount: session.correctCount,
       xpEarned: session.xpEarned,
       next: result.ended ? null : await this.buildView(session),
@@ -452,7 +508,9 @@ export class GamesService {
     return this.locked(userId, sessionId, async (session, em) => {
       const cfg = this.cfgOf(session);
       if (!cfg.lifelines[lifeline]) {
-        throw new BadRequestException('That lifeline is not available in this game.');
+        throw new BadRequestException(
+          'That lifeline is not available in this game.',
+        );
       }
       if (session.lifelinesUsed?.[lifeline]) {
         throw new BadRequestException('You have already used that lifeline.');
@@ -470,7 +528,8 @@ export class GamesService {
         // Swap this slot's question for another of the same subject/difficulty —
         // the player keeps the same prize rung (skipping must never free-climb the ladder).
         const [cur] = await this.questionsService.getGameQuestionsByIds([qid]);
-        const tier: Tier = (cur?.difficulty as Tier) ?? tierForIndex(idx, cfg.questionsPerGame);
+        const tier: Tier =
+          (cur?.difficulty as Tier) ?? tierForIndex(idx, cfg.questionsPerGame);
         const exclude = [...session.questionIds, ...(hints.skipped ?? [])];
         let [replacement] = await this.questionsService.pickGameQuestionIds({
           subject: session.subject,
@@ -487,13 +546,20 @@ export class GamesService {
         }
         if (!replacement) {
           // Nothing consumed: the lifeline stays available.
-          throw new BadRequestException('No replacement question is available right now.');
+          throw new BadRequestException(
+            'No replacement question is available right now.',
+          );
         }
         const ids = [...session.questionIds];
         ids[idx] = replacement;
         session.questionIds = ids;
-        session.questionStartedAt = new Date(Date.now() + QUESTION_CLOCK_DELAY_MS.swap); // fresh clock, like the prototype
-        session.currentHints = { used: [...(hints.used ?? []), 'skip'], skipped: [...(hints.skipped ?? []), qid] };
+        session.questionStartedAt = new Date(
+          Date.now() + QUESTION_CLOCK_DELAY_MS.swap,
+        ); // fresh clock, like the prototype
+        session.currentHints = {
+          used: [...(hints.used ?? []), 'skip'],
+          skipped: [...(hints.skipped ?? []), qid],
+        };
         session.fiftyFiftyRemoved = null;
         session.lifelinesUsed = { ...session.lifelinesUsed, skip: true };
         await em.save(session);
@@ -502,13 +568,18 @@ export class GamesService {
 
       const [q] = await this.questionsService.getGameQuestionsByIds([qid]);
       const correct = await this.questionsService.getCorrectLabel(qid);
-      if (!q || !correct) throw new BadRequestException('This lifeline cannot be used on this question.');
+      if (!q || !correct)
+        throw new BadRequestException(
+          'This lifeline cannot be used on this question.',
+        );
       const labels = q.options.map((o) => o.label);
 
       if (lifeline === 'll50') {
         const removed = fiftyFifty(labels, correct);
         if (removed.length === 0) {
-          throw new BadRequestException('50:50 cannot be used on a question with so few options.');
+          throw new BadRequestException(
+            '50:50 cannot be used on a question with so few options.',
+          );
         }
         hints.removed = removed;
         session.fiftyFiftyRemoved = removed;
@@ -530,7 +601,12 @@ export class GamesService {
   async quitSession(userId: string, sessionId: string) {
     const session = await this.locked(userId, sessionId, async (s, em) => {
       const cfg = this.cfgOf(s);
-      s.prizeWon = walkAwayPrize(cfg.prizeLadder, cfg.milestoneIndexes, s.currentIndex, cfg.walkAwayPays);
+      s.prizeWon = walkAwayPrize(
+        cfg.prizeLadder,
+        cfg.milestoneIndexes,
+        s.currentIndex,
+        cfg.walkAwayPays,
+      );
       this.markEnded(s, cfg, GameSessionStatus.QUIT, 'walked_away');
       await em.save(s);
       return s;
@@ -566,7 +642,9 @@ export class GamesService {
       gamesWon: parseInt(raw?.wins ?? '0', 10),
       totalPrize: parseInt(raw?.totalPrize ?? '0', 10),
       totalCorrect,
-      averageCorrect: played ? Math.round((totalCorrect / played) * 10) / 10 : 0,
+      averageCorrect: played
+        ? Math.round((totalCorrect / played) * 10) / 10
+        : 0,
       totalXp: parseInt(raw?.totalXp ?? '0', 10),
       hasGameInProgress: inProgress > 0,
     };
@@ -575,25 +653,40 @@ export class GamesService {
   /** One row per finished game — the dashboard overview's "games played" summary. */
   async getMyHistory(userId: string, page = 1, limit = 10) {
     const [rows, total] = await this.sessionRepo.findAndCount({
-      where: { userId, gameSlug: SLUG, status: Not(GameSessionStatus.IN_PROGRESS) },
+      where: {
+        userId,
+        gameSlug: SLUG,
+        status: Not(GameSessionStatus.IN_PROGRESS),
+      },
       order: { createdAt: 'DESC' },
       skip: (page - 1) * limit,
       take: limit,
     });
     const items = rows.map((r) => this.toSummary(r));
-    return { items, total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) };
+    return {
+      items,
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    };
   }
 
   /** Question-by-question breakdown of one finished game. */
   async getMySessionDetail(userId: string, sessionId: string) {
-    const session = await this.sessionRepo.findOne({ where: { id: sessionId } });
+    const session = await this.sessionRepo.findOne({
+      where: { id: sessionId },
+    });
     if (!session) throw new NotFoundException('Game not found.');
-    if (session.userId !== userId) throw new ForbiddenException('This is not your game.');
+    if (session.userId !== userId)
+      throw new ForbiddenException('This is not your game.');
     if (session.status === GameSessionStatus.IN_PROGRESS) {
       throw new BadRequestException('Finish this game to see its summary.');
     }
     const log = session.answerLog ?? [];
-    const questions = await this.questionsService.getGameQuestionsByIds(log.map((l) => l.questionId));
+    const questions = await this.questionsService.getGameQuestionsByIds(
+      log.map((l) => l.questionId),
+    );
     const byId = new Map(questions.map((q) => [q.id, q]));
     const cfg = this.cfgOf(session);
     return {
@@ -604,8 +697,12 @@ export class GamesService {
         const q = byId.get(l.questionId);
         return {
           index: l.index,
-          questionText: q?.questionText ?? 'This question is no longer available.',
-          options: (q?.options ?? []).map((o) => ({ label: o.label, text: o.text })),
+          questionText:
+            q?.questionText ?? 'This question is no longer available.',
+          options: (q?.options ?? []).map((o) => ({
+            label: o.label,
+            text: o.text,
+          })),
           selectedLabel: l.selectedLabel,
           correctLabel: l.correctLabel,
           isCorrect: l.isCorrect,
@@ -636,10 +733,16 @@ export class GamesService {
       questionsTotal: cfg?.questionsPerGame ?? r.questionIds.length,
       // Games played before per-question logging have no log: estimate from the tallies.
       questionsReached:
-        log.length || r.correctCount + (r.status === GameSessionStatus.LOST ? 1 : 0),
+        log.length ||
+        r.correctCount + (r.status === GameSessionStatus.LOST ? 1 : 0),
       xpEarned: r.xpEarned,
       lifelinesUsed: lifelines,
-      durationSec: end ? Math.max(0, Math.round((end.getTime() - r.createdAt.getTime()) / 1000)) : null,
+      durationSec: end
+        ? Math.max(
+            0,
+            Math.round((end.getTime() - r.createdAt.getTime()) / 1000),
+          )
+        : null,
       playedAt: r.createdAt,
       endedAt: end,
     };
@@ -655,15 +758,25 @@ export class GamesService {
   // with an active, non-FREE subscription are flagged eligible to
   // actually win the incentive, same conservative "genuinely active"
   // rule used for the study leaderboard and library access.
-  async getMonthlyLeaderboard(params: { page: number; limit: number; currentUserId?: string }) {
+  async getMonthlyLeaderboard(params: {
+    page: number;
+    limit: number;
+    currentUserId?: string;
+  }) {
     const settings = await this.settingsService.get();
     if (!settings.leaderboardEnabled) {
-      throw new ForbiddenException('The leaderboard is switched off right now.');
+      throw new ForbiddenException(
+        'The leaderboard is switched off right now.',
+      );
     }
     const { page, limit, currentUserId } = params;
     const now = new Date();
-    const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-    const periodResetsAt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+    const monthStart = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1),
+    );
+    const periodResetsAt = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1),
+    );
 
     // Shared filter: this game, finished games only, this month.
     const base = () =>
@@ -672,7 +785,9 @@ export class GamesService {
         .innerJoin('users', 'u', 'u.id = s.userId')
         .where('s.gameSlug = :slug', { slug: SLUG })
         .andWhere('s.createdAt >= :monthStart', { monthStart })
-        .andWhere('s.status != :inProgress', { inProgress: GameSessionStatus.IN_PROGRESS });
+        .andWhere('s.status != :inProgress', {
+          inProgress: GameSessionStatus.IN_PROGRESS,
+        });
 
     // Per-player rows, best prize first (userId breaks ties so pages never shuffle).
     const qb = () =>
@@ -694,7 +809,9 @@ export class GamesService {
     // Total players: NOT built from qb(). That query is grouped and ordered by the
     // "bestPrize" alias, which a COUNT select doesn't have (Postgres 42703), and
     // grouping would return one row per player anyway.
-    const totalRow = await base().select('COUNT(DISTINCT s.userId)', 'count').getRawOne();
+    const totalRow = await base()
+      .select('COUNT(DISTINCT s.userId)', 'count')
+      .getRawOne();
     const total = parseInt(totalRow?.count ?? '0', 10);
 
     const rows = await qb()
@@ -718,7 +835,9 @@ export class GamesService {
 
     let currentUserEntry = entries.find((e) => e.isCurrentUser) ?? null;
     if (!currentUserEntry && currentUserId) {
-      const mine = await qb().andWhere('s.userId = :uid', { uid: currentUserId }).getRawOne();
+      const mine = await qb()
+        .andWhere('s.userId = :uid', { uid: currentUserId })
+        .getRawOne();
       if (mine) {
         const rank = await qb()
           .andWhere('s.userId != :uid', { uid: currentUserId })
@@ -752,12 +871,16 @@ export class GamesService {
 
   // ───────────────────────── PRIVATE HELPERS ─────────────────────────
 
-  private async getEligibilityMap(userIds: string[]): Promise<Map<string, boolean>> {
+  private async getEligibilityMap(
+    userIds: string[],
+  ): Promise<Map<string, boolean>> {
     const map = new Map<string, boolean>();
     await Promise.all(
       userIds.map(async (userId) => {
-        const sub = await this.subscriptionsService.getCurrentSubscription(userId);
-        const eligible = !!sub && sub.isActive() && INCENTIVE_ELIGIBLE_TIERS.has(sub.tier);
+        const sub =
+          await this.subscriptionsService.getCurrentSubscription(userId);
+        const eligible =
+          !!sub && sub.isActive() && INCENTIVE_ELIGIBLE_TIERS.has(sub.tier);
         map.set(userId, eligible);
       }),
     );
@@ -790,11 +913,13 @@ export class GamesService {
     fn: (session: GameSession, em: EntityManager) => Promise<T>,
   ): Promise<T> {
     return this.sessionRepo.manager.transaction(async (em) => {
-      const session = await em
-        .getRepository(GameSession)
-        .findOne({ where: { id: sessionId }, lock: { mode: 'pessimistic_write' } });
+      const session = await em.getRepository(GameSession).findOne({
+        where: { id: sessionId },
+        lock: { mode: 'pessimistic_write' },
+      });
       if (!session) throw new NotFoundException('Game session not found.');
-      if (session.userId !== userId) throw new ForbiddenException('This is not your game session.');
+      if (session.userId !== userId)
+        throw new ForbiddenException('This is not your game session.');
       if (session.status !== GameSessionStatus.IN_PROGRESS) {
         throw new BadRequestException('This game session has already ended.');
       }
@@ -814,7 +939,9 @@ export class GamesService {
     session.currentHints = null;
     // Abandoned games earn no XP (otherwise start-and-abandon would farm the minimum).
     session.xpEarned =
-      reason === 'abandoned' ? 0 : xpForPrize(session.prizeWon, cfg.xpPrizeDivisor, cfg.minXp);
+      reason === 'abandoned'
+        ? 0
+        : xpForPrize(session.prizeWon, cfg.xpPrizeDivisor, cfg.minXp);
   }
 
   private async awardXp(session: GameSession): Promise<void> {
@@ -833,12 +960,17 @@ export class GamesService {
 
   private async settleAbandoned(sessionId: string): Promise<void> {
     await this.sessionRepo.manager.transaction(async (em) => {
-      const s = await em
-        .getRepository(GameSession)
-        .findOne({ where: { id: sessionId }, lock: { mode: 'pessimistic_write' } });
+      const s = await em.getRepository(GameSession).findOne({
+        where: { id: sessionId },
+        lock: { mode: 'pessimistic_write' },
+      });
       if (!s || s.status !== GameSessionStatus.IN_PROGRESS) return;
       const cfg = this.cfgOf(s);
-      s.prizeWon = guaranteedPrize(cfg.prizeLadder, cfg.milestoneIndexes, s.currentIndex);
+      s.prizeWon = guaranteedPrize(
+        cfg.prizeLadder,
+        cfg.milestoneIndexes,
+        s.currentIndex,
+      );
       this.markEnded(s, cfg, GameSessionStatus.QUIT, 'abandoned');
       await em.save(s);
     });
@@ -846,14 +978,17 @@ export class GamesService {
 
   private async resolveTimeoutWhileAway(sessionId: string): Promise<void> {
     const ended = await this.sessionRepo.manager.transaction(async (em) => {
-      const s = await em
-        .getRepository(GameSession)
-        .findOne({ where: { id: sessionId }, lock: { mode: 'pessimistic_write' } });
+      const s = await em.getRepository(GameSession).findOne({
+        where: { id: sessionId },
+        lock: { mode: 'pessimistic_write' },
+      });
       if (!s || s.status !== GameSessionStatus.IN_PROGRESS) return null;
       const cfg = this.cfgOf(s);
       const idx = s.currentIndex;
       const hints = s.currentHints ?? {};
-      const correctLabel = await this.questionsService.getCorrectLabel(s.questionIds[idx]);
+      const correctLabel = await this.questionsService.getCorrectLabel(
+        s.questionIds[idx],
+      );
       s.prizeWon = guaranteedPrize(cfg.prizeLadder, cfg.milestoneIndexes, idx);
       s.answerLog = [
         ...(s.answerLog ?? []),
@@ -867,7 +1002,9 @@ export class GamesService {
           timeTakenMs: cfg.timePerQuestionSec * 1000,
           lifelines: hints.used ?? [],
           prizeAfter: s.prizeWon,
-          ...(hints.skipped?.length ? { skippedQuestionId: hints.skipped[0] } : {}),
+          ...(hints.skipped?.length
+            ? { skippedQuestionId: hints.skipped[0] }
+            : {}),
         },
       ];
       this.markEnded(s, cfg, GameSessionStatus.LOST, 'timeout');
@@ -879,7 +1016,9 @@ export class GamesService {
 
   private async buildView(session: GameSession): Promise<ScholarSessionView> {
     const cfg = this.cfgOf(session);
-    let [q] = await this.questionsService.getGameQuestionsByIds([session.questionIds[session.currentIndex]]);
+    let [q] = await this.questionsService.getGameQuestionsByIds([
+      session.questionIds[session.currentIndex],
+    ]);
     if (!q) {
       // The question was deleted/deactivated mid-game: quietly swap in another so the player isn't stranded.
       const [rep] = await this.questionsService.pickGameQuestionIds({
@@ -887,7 +1026,8 @@ export class GamesService {
         limit: 1,
         excludeIds: session.questionIds,
       });
-      if (!rep) throw new BadRequestException('This question is no longer available.');
+      if (!rep)
+        throw new BadRequestException('This question is no longer available.');
       const ids = [...session.questionIds];
       ids[session.currentIndex] = rep;
       session.questionIds = ids;
@@ -897,7 +1037,11 @@ export class GamesService {
       [q] = await this.questionsService.getGameQuestionsByIds([rep]);
     }
     const hints = session.currentHints
-      ? { removed: session.currentHints.removed, phone: session.currentHints.phone, crowd: session.currentHints.crowd }
+      ? {
+          removed: session.currentHints.removed,
+          phone: session.currentHints.phone,
+          crowd: session.currentHints.crowd,
+        }
       : null;
     const startedAt = session.questionStartedAt ?? new Date();
     return {
@@ -908,10 +1052,20 @@ export class GamesService {
       question: this.sanitizeQuestion(q),
       secondsRemaining: secondsRemaining(startedAt, cfg.timePerQuestionSec),
       timePerQuestionSec: cfg.timePerQuestionSec,
-      currentPrize: session.currentIndex > 0 ? cfg.prizeLadder[session.currentIndex - 1] : 0,
-      guaranteedPrize: guaranteedPrize(cfg.prizeLadder, cfg.milestoneIndexes, session.currentIndex),
+      currentPrize:
+        session.currentIndex > 0
+          ? cfg.prizeLadder[session.currentIndex - 1]
+          : 0,
+      guaranteedPrize: guaranteedPrize(
+        cfg.prizeLadder,
+        cfg.milestoneIndexes,
+        session.currentIndex,
+      ),
       config: cfg,
-      lifelinesUsed: { ...(session.lifelinesUsed ?? {}) } as Record<string, boolean>,
+      lifelinesUsed: { ...(session.lifelinesUsed ?? {}) } as Record<
+        string,
+        boolean
+      >,
       hints,
     };
   }
@@ -924,7 +1078,11 @@ export class GamesService {
       options: (q.options ?? [])
         .slice()
         .sort((a: any, b: any) => a.order - b.order)
-        .map((o: any) => ({ label: o.label, text: o.text, imageUrl: o.imageUrl })),
+        .map((o: any) => ({
+          label: o.label,
+          text: o.text,
+          imageUrl: o.imageUrl,
+        })),
       passage: q.passage
         ? {
             title: q.passage.title,

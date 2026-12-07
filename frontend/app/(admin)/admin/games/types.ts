@@ -2,7 +2,7 @@
 export type GameSlug =
   | "scholar" // Who Wants to Be a Scholar (Millionaire)
   | "word-connect" // Word Connect Puzzle
-  | "madam-karmen" // Where is Madam Koi Koi
+  | "madam-karmen" // Where in Nigeria is Madam Karmen
   | "algebra-heist" // Biodun's Algebra Heist
   | "nigerian-trail" // The Nigerian Trail
   | "zombie-logic"; // Zombie Logic Masquerade Exodus
@@ -91,7 +91,7 @@ export interface WordConnectPuzzle {
   stats?: QuestionStats;
 }
 
-/** Madam Koi Koi: a Nigerian state's clue set */
+/** Madam Karmen: a Nigerian state's clue set */
 export interface KarmenLocation {
   id: string;
   name: string; // e.g. "Lagos"
@@ -174,6 +174,8 @@ export interface Game {
   settings: GameSettings;
   completionRate: number; // 0–100
   weeklyTrend: number[]; // 7 values, plays per day
+  /** false for games that run in the browser and send nothing to the server. */
+  tracked: boolean;
 }
 
 // ─── GAME ANALYTICS ──────────────────────────────────────────

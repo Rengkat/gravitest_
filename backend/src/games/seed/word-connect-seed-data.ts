@@ -831,7 +831,7 @@ export const WORD_CONNECT_SEED: WordConnectPuzzleSeed[] = [
         dir: 'h',
         row: 3,
         col: 1,
-        clue: 'A large natural stream of water flowing toward the sea, a lake, or another river',
+        clue: 'A large natural stream of water flowing toward the sea, a lake, or a larger stream',
       },
     ],
   },
@@ -1117,4 +1117,4 @@ export const WORD_CONNECT_SEED: WordConnectPuzzleSeed[] = [
       },
     ],
   },
-];
+];

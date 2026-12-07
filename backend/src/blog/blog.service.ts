@@ -74,13 +74,11 @@ export class BlogService {
   }
 
   async findRelated(post: Post, limit = 3): Promise<Post[]> {
-    return this.postRepo
-      .find({
-        where: { category: post.category, isPublished: true },
-        order: { publishedAt: 'DESC' },
-        take: limit + 1,
-      })
-      .then((posts) => posts.filter((p) => p.id !== post.id).slice(0, limit));
+    return this.postRepo.find({
+      where: { category: post.category, isPublished: true },
+      order: { publishedAt: 'DESC' },
+      take: limit + 1,
+    }).then((posts) => posts.filter((p) => p.id !== post.id).slice(0, limit));
   }
 
   // ─── ADMIN ─────────────────────────────────────────────────────────────
@@ -120,8 +118,7 @@ export class BlogService {
       authorRole: dto.authorRole ?? null,
       authorInitials: dto.authorInitials ?? this.initialsFrom(dto.authorName),
       coverImageUrl: dto.coverImageUrl ?? null,
-      readTimeMinutes:
-        dto.readTimeMinutes ?? this.estimateReadTime(dto.content),
+      readTimeMinutes: dto.readTimeMinutes ?? this.estimateReadTime(dto.content),
       isPublished: dto.isPublished ?? false,
       isFeatured: dto.isFeatured ?? false,
       publishedAt: dto.isPublished ? new Date() : null,
@@ -148,11 +145,9 @@ export class BlogService {
     if (dto.tag !== undefined) post.tag = dto.tag;
     if (dto.authorName !== undefined) post.authorName = dto.authorName;
     if (dto.authorRole !== undefined) post.authorRole = dto.authorRole;
-    if (dto.authorInitials !== undefined)
-      post.authorInitials = dto.authorInitials;
+    if (dto.authorInitials !== undefined) post.authorInitials = dto.authorInitials;
     if (dto.coverImageUrl !== undefined) post.coverImageUrl = dto.coverImageUrl;
-    if (dto.readTimeMinutes !== undefined)
-      post.readTimeMinutes = dto.readTimeMinutes;
+    if (dto.readTimeMinutes !== undefined) post.readTimeMinutes = dto.readTimeMinutes;
     if (dto.isFeatured !== undefined) post.isFeatured = dto.isFeatured;
 
     // Publishing here (via a direct isPublished patch) also stamps

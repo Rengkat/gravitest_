@@ -76,11 +76,16 @@ export function GameCard({ game, onOpen }: Props) {
         <div
           className="grid grid-cols-4 gap-3 py-4 border-t border-b"
           style={{ borderColor: "rgba(30,80,50,0.06)" }}>
-          <StatCol label="Plays" value={game.totalPlays.toLocaleString()} />
-          <StatCol label="Avg Score" value={game.avgScore.toLocaleString()} />
-          <StatCol label={cfg.questionLabel} value={game.questionsCount} />
-          <StatCol label="Completion" value={`${game.completionRate}%`} />
+          <StatCol label="Plays" value={game.tracked ? game.totalPlays.toLocaleString() : "—"} />
+          <StatCol label="Avg Score" value={game.tracked ? game.avgScore.toLocaleString() : "—"} />
+          <StatCol label={cfg.questionLabel} value={game.tracked ? game.questionsCount : "—"} />
+          <StatCol label="Completion" value={game.tracked ? `${game.completionRate}%` : "—"} />
         </div>
+        <p className="mt-2 text-[10px] text-text-muted">
+          {game.tracked
+            ? `Last played: ${game.lastUpdated}`
+            : "Runs in the browser — no play data is recorded yet."}
+        </p>
 
         {/* Mini bar chart — weekly trend */}
         <div className="flex items-end gap-1 h-8 mt-4 mb-4">

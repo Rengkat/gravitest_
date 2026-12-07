@@ -7,74 +7,86 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
+  Request,
 } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Roles } from 'src/auth/decorators/roles.decorator';
 import { UserRole } from 'src/common/enums/enums';
-import { WordConnectPuzzle } from './entities/word-connect-puzzle.entity';
 import {
+  AutoLayoutDto,
   CreateWordConnectPuzzleDto,
+  ListWordConnectPuzzlesQueryDto,
   UpdateWordConnectPuzzleDto,
+  UpdateWordConnectSettingsDto,
 } from './dto/word-connect.dto';
+import { WordConnectAdminService } from './word-connect-admin.service';
 
-// Admin content management for Word Connect — puzzles are fully
-// CRUD-able on top of the seeded prototype content, so the bank can keep
-// growing without a deploy.
+interface AuthedRequest {
+  user: { id: string };
+}
+
 @ApiTags('Admin — Word Connect')
 @ApiBearerAuth()
 @Controller('admin/games/word-connect')
 @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
 export class WordConnectAdminController {
-  constructor(
-    @InjectRepository(WordConnectPuzzle)
-    private readonly puzzleRepo: Repository<WordConnectPuzzle>,
-  ) {}
+  constructor(private readonly service: WordConnectAdminService) {}
 
   @Get('puzzles')
-  @ApiOperation({ summary: 'List all puzzles, optionally filtered by subject' })
-  list(@Query('subjectKey') subjectKey?: string) {
-    return this.puzzleRepo.find({
-      where: subjectKey ? { subjectKey } : {},
-      order: { subjectKey: 'ASC', orderIndex: 'ASC' },
-    });
+  @ApiOperation({ summary: 'Paginated puzzle list (filter by subject, difficulty, status, search)' })
+  list(@Query() q: ListWordConnectPuzzlesQueryDto) {
+    return this.service.listPuzzles(q);
+  }
+
+  @Post('puzzles/auto-layout')
+  @ApiOperation({ summary: 'Arrange a list of words + clues into an interlocking grid' })
+  autoLayout(@Body() dto: AutoLayoutDto) {
+    return this.service.autoLayout(dto);
   }
 
   @Get('puzzles/:id')
-  findOne(@Param('id', ParseUUIDPipe) id: string) {
-    return this.puzzleRepo.findOne({ where: { id } });
+  get(@Param('id', ParseUUIDPipe) id: string) {
+    return this.service.getPuzzle(id);
   }
 
   @Post('puzzles')
-  @ApiOperation({
-    summary: 'Create a puzzle',
-    description:
-      'Words carry their own grid coordinates (row/col/dir). Intersecting words must agree on ' +
-      'the shared letter — validate visually in the admin grid editor before saving.',
-  })
+  @ApiOperation({ summary: 'Create a puzzle (grid is validated: letters must match at crossings)' })
   create(@Body() dto: CreateWordConnectPuzzleDto) {
-    return this.puzzleRepo.save(
-      this.puzzleRepo.create({
-        ...dto,
-        words: dto.words.map((w) => ({ ...w, word: w.word.toUpperCase() })),
-        isActive: dto.isActive ?? true,
-      }),
-    );
+    return this.service.createPuzzle(dto);
   }
 
   @Patch('puzzles/:id')
-  async update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateWordConnectPuzzleDto) {
-    const patch: any = { ...dto };
-    if (dto.words) patch.words = dto.words.map((w) => ({ ...w, word: w.word.toUpperCase() }));
-    await this.puzzleRepo.update(id, patch);
-    return this.puzzleRepo.findOne({ where: { id } });
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateWordConnectPuzzleDto) {
+    return this.service.updatePuzzle(id, dto);
   }
 
   @Delete('puzzles/:id')
-  async remove(@Param('id', ParseUUIDPipe) id: string) {
-    await this.puzzleRepo.delete(id);
-    return { message: 'Puzzle removed' };
+  @ApiOperation({ summary: 'Delete a never-played custom puzzle, otherwise retire it' })
+  remove(@Param('id', ParseUUIDPipe) id: string) {
+    return this.service.removePuzzle(id);
+  }
+
+  @Get('subjects')
+  @ApiOperation({ summary: 'Content coverage per subject + the full list of app subjects' })
+  subjects() {
+    return this.service.getSubjectCoverage();
+  }
+
+  @Get('analytics')
+  analytics(@Query('days') days = '30') {
+    return this.service.getAnalytics(parseInt(days, 10) || 30);
+  }
+
+  @Get('settings')
+  getSettings() {
+    return this.service.getSettings();
+  }
+
+  @Put('settings')
+  @ApiOperation({ summary: 'Update live game rules (hearts, rewards, levels, status)' })
+  updateSettings(@Request() req: AuthedRequest, @Body() dto: UpdateWordConnectSettingsDto) {
+    return this.service.updateSettings(dto, req.user?.id ?? null);
   }
 }

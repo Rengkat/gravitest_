@@ -20,7 +20,13 @@ export interface AdminGameCard {
   description: string;
   status: AdminGameStatus;
   contentLabel: string; // what "content" counts for this game
-  stats: { plays: number; players: number; avgScore: number; winRate: number; content: number };
+  stats: {
+    plays: number;
+    players: number;
+    avgScore: number;
+    winRate: number;
+    content: number;
+  };
   /** Plays per day for the last 7 days, oldest first. */
   activity: number[];
   ready: boolean;
@@ -39,8 +45,10 @@ export class GamesAdminController {
     private readonly games: GamesService,
     private readonly karmen: KarmenService,
     private readonly karmenSettings: KarmenSettingsService,
-    @InjectRepository(WordConnectSession) private readonly wcSessions: Repository<WordConnectSession>,
-    @InjectRepository(WordConnectPuzzle) private readonly wcPuzzles: Repository<WordConnectPuzzle>,
+    @InjectRepository(WordConnectSession)
+    private readonly wcSessions: Repository<WordConnectSession>,
+    @InjectRepository(WordConnectPuzzle)
+    private readonly wcPuzzles: Repository<WordConnectPuzzle>,
   ) {}
 
   @Get('overview')
@@ -53,7 +61,10 @@ export class GamesAdminController {
       this.karmenSettings.get(),
     ]);
     const [aScholar, aKarmen, aWc] = await Promise.all([
-      this.activity(`game_sessions`, `AND "gameSlug" = 'who-wants-to-be-a-scholar'`),
+      this.activity(
+        `game_sessions`,
+        `AND "gameSlug" = 'who-wants-to-be-a-scholar'`,
+      ),
       this.activity(`karmen_sessions`),
       this.activity(`word_connect_sessions`),
     ]);
@@ -66,7 +77,13 @@ export class GamesAdminController {
         description: `Answer ${s.questionsPerGame} questions correctly to win \u20A6${topPrize(s.prizeLadder).toLocaleString('en-NG')}`,
         status: s.status,
         contentLabel: 'Questions',
-        stats: { plays: scholar.plays, players: scholar.players, avgScore: scholar.avgScore, winRate: scholar.winRate, content: scholar.content },
+        stats: {
+          plays: scholar.plays,
+          players: scholar.players,
+          avgScore: scholar.avgScore,
+          winRate: scholar.winRate,
+          content: scholar.content,
+        },
         activity: aScholar,
         ready: scholar.ready,
         panels: { settings: true, content: true, analytics: true },
@@ -78,7 +95,13 @@ export class GamesAdminController {
         description: karmenCfg.subtitle,
         status: karmenCfg.status,
         contentLabel: 'Locations',
-        stats: { plays: karmen.plays, players: karmen.players, avgScore: karmen.avgScore, winRate: karmen.winRate, content: karmen.content },
+        stats: {
+          plays: karmen.plays,
+          players: karmen.players,
+          avgScore: karmen.avgScore,
+          winRate: karmen.winRate,
+          content: karmen.content,
+        },
         activity: aKarmen,
         ready: karmen.ready,
         panels: { settings: true, content: true, analytics: true },
@@ -113,20 +136,23 @@ export class GamesAdminController {
       plays,
       players: parseInt(raw?.players ?? '0', 10),
       avgScore: Math.round(parseFloat(raw?.avgScore ?? '0')),
-      winRate: plays ? Math.round((parseInt(raw?.wins ?? '0', 10) / plays) * 100) : 0,
+      winRate: plays
+        ? Math.round((parseInt(raw?.wins ?? '0', 10) / plays) * 100)
+        : 0,
       content,
     };
   }
 
   /** Finished games per day for the last 7 days (oldest first), zero-filled. */
   private async activity(table: string, extraWhere = ''): Promise<number[]> {
-    const rows: { d: string; n: string }[] = await this.wcSessions.manager.query(
-      `SELECT to_char(date_trunc('day', "createdAt"), 'YYYY-MM-DD') AS d, COUNT(*)::text AS n
+    const rows: { d: string; n: string }[] =
+      await this.wcSessions.manager.query(
+        `SELECT to_char(date_trunc('day', "createdAt"), 'YYYY-MM-DD') AS d, COUNT(*)::text AS n
        FROM "${table}"
        WHERE "createdAt" >= date_trunc('day', now()) - interval '6 days'
          AND "status" != 'in_progress' ${extraWhere}
        GROUP BY d`,
-    );
+      );
     const byDay = new Map(rows.map((r) => [r.d, parseInt(r.n, 10)]));
     const out: number[] = [];
     for (let i = 6; i >= 0; i--) {

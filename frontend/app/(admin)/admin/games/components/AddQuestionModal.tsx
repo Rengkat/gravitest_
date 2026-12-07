@@ -20,7 +20,6 @@ import { ScholarForm } from "./ScholarForm";
 import { AlgebraForm } from "./AlgebraForm";
 import { KarmenForm } from "./KarmenForm";
 import { TrailEventForm } from "./TrailEventForm";
-import { WordConnectForm } from "./WordConnectForm";
 import { ZombieForm } from "./ZombieForm";
 
 type AnyQ =
@@ -71,9 +70,6 @@ export function AddQuestionModal({ game, onClose, onAdd }: Props) {
           )}
           {game.slug === "nigerian-trail" && (
             <TrailEventForm game={game} onAdd={onAdd} onClose={onClose} />
-          )}
-          {game.slug === "word-connect" && (
-            <WordConnectForm game={game} onAdd={onAdd} onClose={onClose} />
           )}
           {game.slug === "zombie-logic" && (
             <ZombieForm game={game} onAdd={onAdd} onClose={onClose} />

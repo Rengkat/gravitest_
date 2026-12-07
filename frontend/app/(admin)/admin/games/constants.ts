@@ -118,10 +118,10 @@ export const GAME_CONFIGS: Record<
     color: "#8b5cf6",
     bg: "#ede9fe",
     category: "puzzle",
-    description: "Fill the board by spelling words correctly.",
+    description: "Solve interlocking clues across school subjects and fill the board.",
     questionLabel: "Puzzles",
     subjectBased: true,
-    subjects: ["math", "science", "english", "history", "geo", "tech"],
+    // subjects come from the live puzzle bank (see WordConnectPuzzlesPanel)
   },
   "madam-karmen": {
     name: "Where is Madam Koi Koi?",
@@ -192,11 +192,11 @@ export const DIFFICULTY_CONFIG: Record<Difficulty, { label: string; color: strin
 };
 
 // ─── MOCK GAMES ───────────────────────────────────────────────
-const rand = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
-
-export const MOCK_GAMES: Game[] = (Object.keys(GAME_CONFIGS) as GameSlug[]).map((slug, i) => {
+// Static identity of each game. Nothing numeric lives here any more: plays,
+// scores, completion, content counts and status all come from the server
+// (see useGames → /admin/games/overview).
+export const GAME_CATALOG: Game[] = (Object.keys(GAME_CONFIGS) as GameSlug[]).map((slug, i) => {
   const cfg = GAME_CONFIGS[slug];
-  const plays = rand(1000, 15000);
   return {
     id: `game_${i + 1}`,
     name: cfg.name,
@@ -204,17 +204,16 @@ export const MOCK_GAMES: Game[] = (Object.keys(GAME_CONFIGS) as GameSlug[]).map(
     description: cfg.description,
     icon: slug,
     category: cfg.category,
-    status: i === 5 ? "beta" : "active",
-    totalPlays: plays,
-    avgScore: rand(1000, 50000),
-    avgTime: rand(120, 900),
-    questionsCount: rand(20, 200),
-    lastUpdated: new Date(2024, rand(0, 2), rand(1, 28)).toISOString().split("T")[0],
+    status: "active",
+    totalPlays: 0,
+    avgScore: 0,
+    avgTime: 0,
+    questionsCount: 0,
+    lastUpdated: "—",
     settings: DEFAULT_SETTINGS[slug],
-    completionRate: rand(50, 85),
-    weeklyTrend: Array.from({ length: 7 }, () =>
-      rand(Math.floor(plays / 30), Math.floor(plays / 10)),
-    ),
+    completionRate: 0,
+    weeklyTrend: [0, 0, 0, 0, 0, 0, 0],
+    tracked: false,
   };
 });
 
@@ -232,12 +231,3 @@ export const SCHOLAR_SUBJECTS = [
 
 export const ALGEBRA_CLASSES = ["JSS1", "JSS2", "JSS3", "SSS1", "SSS2", "SSS3"] as const;
 export const NIGERIAN_ZONES = ["sw", "se", "ss", "nc", "ne", "nw"] as const;
-
-export const WORDCONNECT_SUBJECTS = {
-  math: "Mathematics",
-  science: "Science",
-  english: "English",
-  history: "History",
-  geo: "Geography",
-  tech: "Technology",
-} as const;

@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { GAMES } from "@/lib/constants/games";
+import { useGamesSummary } from "@/lib/hooks/useWordConnect";
 import GamesHero from "./GamesHero";
 import GamesFilter from "./GamesFilter";
 import GamesGrid from "./GamesGrid";
@@ -15,8 +16,19 @@ export default function GamesPage() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedDifficulty, setSelectedDifficulty] = useState("All");
 
+  // Real player counts / completion for games the server tracks; the rest keep
+  // their catalogue values until they report to the server.
+  const summary = useGamesSummary();
+  const games = useMemo(() => {
+    const live = new Map((summary.data ?? []).map((g) => [g.id, g]));
+    return GAMES.map((g) => {
+      const s = live.get(g.id);
+      return s ? { ...g, players: s.players, completionRate: s.completionRate } : g;
+    });
+  }, [summary.data]);
+
   const filteredGames = useMemo(() => {
-    return GAMES.filter((game) => {
+    return games.filter((game) => {
       if (selectedCategory !== "All" && game.category !== selectedCategory) return false;
       if (selectedDifficulty !== "All" && game.difficulty !== selectedDifficulty) return false;
       if (searchQuery) {
@@ -30,7 +42,7 @@ export default function GamesPage() {
       }
       return true;
     });
-  }, [searchQuery, selectedCategory, selectedDifficulty]);
+  }, [games, searchQuery, selectedCategory, selectedDifficulty]);
 
   const resetFilters = () => {
     setSearchQuery("");

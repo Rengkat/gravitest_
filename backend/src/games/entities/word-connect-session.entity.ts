@@ -57,6 +57,23 @@ export class WordConnectSession {
   @Column({ type: 'int', default: 0 })
   xpEarned!: number;
 
+  // Levels where every word was solved before the hearts ran out.
+  @Column({ type: 'int', default: 0 })
+  levelsCleared!: number;
+
+  @Column({ type: 'int', default: 0 })
+  wrongAttempts!: number;
+
+  // Words revealed because the player ran out of hearts.
+  @Column({ type: 'int', default: 0 })
+  wordsMissed!: number;
+
+  // The rules in force when this game started (hearts, rewards). Snapshotted
+  // so an admin tweaking settings never changes a game already in progress.
+  // Null on rows from before this existed → current defaults apply.
+  @Column({ type: 'jsonb', nullable: true })
+  rules!: { livesPerLevel: number; baseReward: number; perfectBonus: number } | null;
+
   @CreateDateColumn()
   createdAt!: Date;
 
