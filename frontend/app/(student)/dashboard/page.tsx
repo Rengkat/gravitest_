@@ -1,7 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { Flame, Sparkles, Target, Clock, Award, Zap, Library, AlertCircle, Loader2 } from "lucide-react";
+import {
+  Flame,
+  Sparkles,
+  Target,
+  Clock,
+  Award,
+  Zap,
+  Library,
+  AlertCircle,
+  Loader2,
+} from "lucide-react";
 import StatCard from "@/Components/StatCard";
 import WeakTopicCard from "../components/WeakTopicCard";
 import QuickActionCard from "../components/QuickActions";
@@ -62,8 +72,18 @@ export default function DashboardHome() {
 
       {/* Stats Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-        <StatCard icon={Flame} label="Current Streak" value={`${stats.currentStreak} days`} color="#f97316" />
-        <StatCard icon={Sparkles} label="Total XP" value={stats.totalXp.toLocaleString()} color="#f5c842" />
+        <StatCard
+          icon={Flame}
+          label="Current Streak"
+          value={`${stats.currentStreak} days`}
+          color="#f97316"
+        />
+        <StatCard
+          icon={Sparkles}
+          label="Total XP"
+          value={stats.totalXp.toLocaleString()}
+          color="#f5c842"
+        />
         <StatCard
           icon={Target}
           label="Average Score"
@@ -106,7 +126,9 @@ export default function DashboardHome() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column - Recent Sessions & Weak Topics */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="p-6 rounded-2xl bg-white border" style={{ borderColor: "rgba(30,80,50,0.08)" }}>
+          <div
+            className="p-6 rounded-2xl bg-white border"
+            style={{ borderColor: "rgba(30,80,50,0.08)" }}>
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-serif text-xl text-green-900">Recent Sessions</h2>
               <Link
@@ -125,7 +147,9 @@ export default function DashboardHome() {
           </div>
 
           {/* Weak Topics */}
-          <div className="p-6 rounded-2xl bg-white border" style={{ borderColor: "rgba(30,80,50,0.08)" }}>
+          <div
+            className="p-6 rounded-2xl bg-white border"
+            style={{ borderColor: "rgba(30,80,50,0.08)" }}>
             <div className="flex items-center gap-2 mb-4">
               <AlertCircle size={18} className="text-orange-500" />
               <h2 className="font-serif text-xl text-green-900">Topics to Improve</h2>
@@ -147,7 +171,9 @@ export default function DashboardHome() {
         {/* Right Column - Recommended Library & Achievements */}
         <div className="space-y-6">
           {/* Recommended Library */}
-          <div className="p-6 rounded-2xl bg-white border" style={{ borderColor: "rgba(30,80,50,0.08)" }}>
+          <div
+            className="p-6 rounded-2xl bg-white border"
+            style={{ borderColor: "rgba(30,80,50,0.08)" }}>
             <div className="flex items-center gap-2 mb-4">
               <Library size={18} className="text-green-600" />
               <h2 className="font-serif text-xl text-green-900">Recommended for You</h2>

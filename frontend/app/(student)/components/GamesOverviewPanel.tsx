@@ -56,7 +56,9 @@ export default function GamesOverviewPanel() {
           <Gamepad2 size={18} className="text-purple-600" />
           Game Progress
         </h2>
-        <Link href="/dashboard/games" className="text-[12px] font-semibold text-green-600 hover:text-green-700">
+        <Link
+          href="/dashboard/games"
+          className="text-[12px] font-semibold text-green-600 hover:text-green-700">
           View All →
         </Link>
       </div>
@@ -89,8 +91,7 @@ export default function GamesOverviewPanel() {
               <Link
                 key={g.id}
                 href={g.href}
-                className="flex items-center gap-3 p-3 rounded-xl border border-gray-100 hover:bg-gray-50 transition-all no-underline"
-              >
+                className="flex items-center gap-3 p-3 rounded-xl border border-gray-100 hover:bg-gray-50 transition-all no-underline">
                 <Icon size={18} className={g.accent} />
                 <div className="flex-1 min-w-0">
                   <p className="text-[13px] font-semibold text-green-900 truncate">{s.name}</p>
@@ -117,12 +118,12 @@ export default function GamesOverviewPanel() {
         </div>
       )}
 
-      {!overview.isLoading && (byId.get("who-wants-to-be-scholar")?.gamesPlayed ?? 0) > 0 && (
+      {/* {!overview.isLoading && (byId.get("who-wants-to-be-scholar")?.gamesPlayed ?? 0) > 0 && (
         <ScholarRecentGames />
       )}
       {!overview.isLoading && (byId.get("where-is-madam-karmen")?.gamesPlayed ?? 0) > 0 && (
         <KoiRecentGames />
-      )}
+      )} */}
     </div>
   );
 }

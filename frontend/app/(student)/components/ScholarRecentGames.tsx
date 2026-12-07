@@ -7,7 +7,7 @@ import { GameSummaryRow } from "../dashboard/games/who-wants-tobe-a-scholar/_com
 
 // The overview's per-game summary for Who Wants to Be a Scholar: your latest
 // games, each opening a question-by-question breakdown.
-export default function ScholarRecentGames({ limit = 5 }: { limit?: number }) {
+export default function ScholarRecentGames({ limit = 1 }: { limit?: number }) {
   const [games, setGames] = useState<gamesApi.ScholarGameSummary[] | null>(null);
   const [total, setTotal] = useState(0);
 
@@ -31,7 +31,9 @@ export default function ScholarRecentGames({ limit = 5 }: { limit?: number }) {
   return (
     <div className="mt-5 pt-4 border-t border-gray-100">
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-[12px] font-bold tracking-wide uppercase text-gray-500">Recent Scholar games</h3>
+        <h3 className="text-[12px] font-bold tracking-wide uppercase text-gray-500">
+          Recent Scholar games
+        </h3>
         {total > games.length && (
           <Link
             href="/dashboard/games/who-wants-tobe-a-scholar/history"
