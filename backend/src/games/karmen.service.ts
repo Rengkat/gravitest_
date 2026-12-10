@@ -24,6 +24,8 @@ import { SubscriptionsService } from 'src/subscriptions/subscriptions.service';
 import { SubscriptionTier } from 'src/common/enums/enums';
 import {
   CLUE_FIELDS,
+  pickClueText,
+  preferUnseen,
   ClueField,
   KARMEN_BEGIN_GRACE_MS,
   KarmenSettings,
@@ -220,7 +222,16 @@ export class KarmenService {
     const stale = await this.sessionRepo.find({ where: { userId, status: KarmenSessionStatus.IN_PROGRESS } });
     for (const old of stale) await this.settleAbandoned(old.id);
 
-    const caseSequence = shuffle(cases).slice(0, s.gameLength).map((c) => c.id);
+    // Variety: favour locations this player has not met in their last few games.
+    const recent = await this.sessionRepo.find({
+      where: { userId },
+      order: { createdAt: 'DESC' },
+      take: 3,
+      select: ['id', 'caseSequence'],
+    });
+    const seenIds = new Set(recent.flatMap((r) => r.caseSequence ?? []));
+    // preferUnseen puts fresh cases first, so shuffle the chosen set to keep the order unpredictable.
+    const caseSequence = shuffle(preferUnseen(cases, seenIds, s.gameLength).map((c) => c.id));
     const now = new Date();
     const session = this.sessionRepo.create({
       userId,
@@ -920,7 +931,8 @@ export class KarmenService {
   private async buildView(session: KarmenSession, cfg: KarmenSettings, regions: RegionIndex): Promise<KarmenView> {
     const caseRow = await this.caseRepo.findOneOrFail({ where: { id: session.caseSequence[session.currentIndex] } });
     const clue = session.currentClue!;
-    const raw = (caseRow as unknown as Record<string, string>)[clue.clueField] ?? '';
+    const main = (caseRow as unknown as Record<string, string>)[clue.clueField] ?? '';
+    const raw = pickClueText(main, caseRow.clueVariants?.[clue.clueField], `${session.id}:${caseRow.id}:${clue.clueField}`);
     const isFinal = session.phase === 'final';
     const template = isFinal ? cfg.clueTemplates.final : cfg.clueTemplates.round;
     const zone = caseRow.zone as string;

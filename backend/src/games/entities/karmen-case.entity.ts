@@ -62,6 +62,11 @@ export class KarmenCase {
   @Column({ type: 'text' })
   clueMineral!: string;
 
+  // Optional alternative wordings per clue field (admin-managed). One of {main text + variants} is
+  // picked per game so a returning player doesn't always read the same sentence.
+  @Column({ type: 'jsonb', default: () => "'{}'" })
+  clueVariants!: Partial<Record<string, string[]>>;
+
   @Column({ type: 'text' })
   extraHint!: string;
 

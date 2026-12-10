@@ -54,6 +54,11 @@ export class CreateKarmenCaseDto {
   @IsString()
   extraHint!: string;
 
+  // Alternative wordings per clue field, e.g. { clueFood: ["...", "..."] }. Cleaned and bounded in the controller.
+  @IsOptional()
+  @IsObject()
+  clueVariants?: Record<string, string[]>;
+
   // Which map region this case is (KarmenRegion.key).
   @IsString()
   @MaxLength(60)

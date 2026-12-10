@@ -76,6 +76,10 @@
         height: 100%;
     }
 
+    html:not(.dark) {
+        color-scheme: light;
+    }
+
     body {
         font-family: var(--font-sora), 'Sora', sans-serif;
         background: var(--color-cream);

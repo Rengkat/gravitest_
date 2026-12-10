@@ -13,7 +13,8 @@ type Field =
   | { key: string; label: string; type: "checkbox" }
   | { key: string; label: string; type: "select"; options: { value: string; label: string }[] }
   | { key: string; label: string; type: "options"; count: number }
-  | { key: string; label: string; type: "tags"; options: string[]; help?: string };
+  | { key: string; label: string; type: "tags"; options: string[]; help?: string }
+  | { key: string; label: string; type: "variants"; help?: string };
 
 type Row = Record<string, unknown> & { id: string; isActive: boolean };
 
@@ -32,6 +33,11 @@ interface TabSpec {
 interface Ctx {
   regions: koi.KoiRegion[];
 }
+
+const CLUE_LABELS: Record<koi.ClueField, string> = { clueCulture: "Culture", clueFood: "Food", clueLandmark: "Landmark", clueLanguage: "Language", clueMineral: "Mineral" };
+const MAX_VARIANTS = 8;
+const variantCount = (r: Record<string, unknown>) =>
+  Object.values((r.clueVariants as Record<string, string[]> | undefined) ?? {}).reduce((n, l) => n + (l?.length ?? 0), 0);
 
 const ZONES = ["nw", "ne", "nc", "sw", "se", "ss"].map((z) => ({ value: z, label: z.toUpperCase() }));
 
@@ -55,16 +61,17 @@ function specs(ctx: Ctx, editingId: string | null): TabSpec[] {
         { key: "clueLanguage", label: "Language clue", type: "textarea" },
         { key: "clueMineral", label: "Mineral clue", type: "textarea" },
         { key: "extraHint", label: "Extra hint", type: "textarea" },
+        { key: "clueVariants", label: "Alternative clue wordings", type: "variants", help: "Optional. Each game shows the main clue or one of these, so returning players don't always read the same sentence. Same facts, different words." },
         { key: "wrongAnswers", label: "Decoy states (shown as wrong options)", type: "tags", options: ctx.regions.map((r) => r.name), help: "Pick plausible neighbours. The game tops up with random states if there are too few." },
         { key: "isActive", label: "Active", type: "checkbox" },
       ],
       rowTitle: (r) => String(r.name),
-      rowSub: (r) => `${String(r.capital)} · ${String(r.zone).toUpperCase()}${r.regionKey ? "" : " · NOT LINKED TO THE MAP"}`,
+      rowSub: (r) => `${String(r.capital)} · ${String(r.zone).toUpperCase()}${r.regionKey ? "" : " · NOT LINKED TO THE MAP"}${variantCount(r) ? ` · ${variantCount(r)} alt clue${variantCount(r) === 1 ? "" : "s"}` : ""}`,
       toBody: (v, c) => {
         const region = c.regions.find((x) => x.key === v.regionKey);
         return { ...v, name: region?.name ?? v.name, wrongAnswers: v.wrongAnswers ?? [] };
       },
-      blank: { regionKey: "", capital: "", zone: "sw", slogan: "", minerals: "", notable: "", clueCulture: "", clueFood: "", clueLandmark: "", clueLanguage: "", clueMineral: "", extraHint: "", wrongAnswers: [], isActive: true },
+      blank: { regionKey: "", capital: "", zone: "sw", slogan: "", minerals: "", notable: "", clueCulture: "", clueFood: "", clueLandmark: "", clueLanguage: "", clueMineral: "", extraHint: "", clueVariants: {}, wrongAnswers: [], isActive: true },
     },
     {
       kind: "interrogations",
@@ -148,7 +155,7 @@ export function KoiContentPanel({ onClose }: { onClose: () => void }) {
     const values: Record<string, unknown> = {};
     for (const f of spec.fields) {
       const v = r[f.key];
-      values[f.key] = f.type === "select" && typeof v === "number" ? String(v) : (v ?? (f.type === "tags" ? [] : f.type === "checkbox" ? false : ""));
+      values[f.key] = f.type === "select" && typeof v === "number" ? String(v) : (v ?? (f.type === "tags" ? [] : f.type === "checkbox" ? false : f.type === "variants" ? {} : ""));
     }
     setEditing({ id: r.id, values });
   }
@@ -256,7 +263,7 @@ export function KoiContentPanel({ onClose }: { onClose: () => void }) {
             <div className="grid sm:grid-cols-2 gap-3">
               {spec.fields.map((f) => {
                 const v = editing.values[f.key];
-                const wide = f.type === "textarea" || f.type === "tags" || f.type === "options";
+                const wide = f.type === "textarea" || f.type === "tags" || f.type === "options" || f.type === "variants";
                 return (
                   <div key={f.key} className={wide ? "sm:col-span-2" : ""}>
                     {f.type !== "checkbox" && <Label>{f.label}</Label>}
@@ -310,6 +317,34 @@ export function KoiContentPanel({ onClose }: { onClose: () => void }) {
                               />
                               {name}
                             </label>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {f.type === "variants" && (
+                      <div className="space-y-2">
+                        {koi.CLUE_FIELDS.map((cf) => {
+                          const all = (v as Record<string, string[]> | undefined) ?? {};
+                          const list = all[cf] ?? [];
+                          const setList = (next: string[]) => set(f.key, { ...all, [cf]: next });
+                          return (
+                            <details key={cf} className="rounded-lg border border-gray-200 bg-white" open={list.length > 0}>
+                              <summary className="cursor-pointer select-none px-3 py-2 text-[12px] font-semibold text-green-900 flex items-center justify-between">
+                                {CLUE_LABELS[cf]} clue
+                                <span className="text-[11px] font-normal text-text-muted">{list.length ? `${list.length} alternative${list.length === 1 ? "" : "s"}` : "none yet"}</span>
+                              </summary>
+                              <div className="px-3 pb-3 space-y-2">
+                                {list.map((t, i) => (
+                                  <div key={i} className="flex gap-2 items-start">
+                                    <textarea className={`${inputCls} min-h-[56px] font-[inherit]`} maxLength={500} value={t} placeholder="Another way to say this clue…" onChange={(e) => setList(list.map((x, j) => (j === i ? e.target.value : x)))} />
+                                    <button type="button" title="Remove" onClick={() => setList(list.filter((_, j) => j !== i))} className="p-1.5 rounded-lg hover:bg-red-50 text-text-muted hover:text-red-600"><Trash2 size={13} /></button>
+                                  </div>
+                                ))}
+                                {list.length < MAX_VARIANTS && (
+                                  <button type="button" onClick={() => setList([...list, ""])} className="text-[11px] font-semibold text-green-700 flex items-center gap-1"><Plus size={11} /> Add alternative</button>
+                                )}
+                              </div>
+                            </details>
                           );
                         })}
                       </div>

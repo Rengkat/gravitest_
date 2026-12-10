@@ -396,3 +396,73 @@ export function sanitizeSvg(input: string | null | undefined): string | null {
   if (/(javascript|data):/i.test(svg) || /xlink:href\s*=\s*["']?\s*https?:/i.test(svg)) return null;
   return svg;
 }
+
+
+// ── clue variants (admin-authored alternative wordings) ────────────────────
+
+export const MAX_CLUE_VARIANTS = 8;
+export const MAX_CLUE_LENGTH = 500;
+
+/** Trim and validate an admin-submitted variants object. Empty/blank entries are dropped. */
+export function cleanClueVariants(raw: unknown): { value: Partial<Record<ClueField, string[]>>; errors: string[] } {
+  const value: Partial<Record<ClueField, string[]>> = {};
+  const errors: string[] = [];
+  if (raw === undefined || raw === null) return { value, errors };
+  if (typeof raw !== 'object' || Array.isArray(raw)) return { value, errors: ['clueVariants must be an object.'] };
+  for (const [key, list] of Object.entries(raw as Record<string, unknown>)) {
+    if (!(CLUE_FIELDS as string[]).includes(key)) {
+      errors.push(`Unknown clue field "${key}".`);
+      continue;
+    }
+    if (!Array.isArray(list)) {
+      errors.push(`${key}: variants must be a list.`);
+      continue;
+    }
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const item of list) {
+      if (typeof item !== 'string') {
+        errors.push(`${key}: every variant must be text.`);
+        continue;
+      }
+      const t = item.trim();
+      if (!t || seen.has(t.toLowerCase())) continue;
+      if (t.length > MAX_CLUE_LENGTH) errors.push(`${key}: a variant is longer than ${MAX_CLUE_LENGTH} characters.`);
+      seen.add(t.toLowerCase());
+      out.push(t);
+    }
+    if (out.length > MAX_CLUE_VARIANTS) errors.push(`${key}: at most ${MAX_CLUE_VARIANTS} alternative versions.`);
+    if (out.length) value[key as ClueField] = out;
+  }
+  return { value, errors };
+}
+
+/** Small stable string hash (FNV-1a) so a given game+round always shows the same wording. */
+export function stableHash(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/** The wording to show: the main clue or one of its variants, chosen deterministically from `seed`. */
+export function pickClueText(main: string, variants: readonly string[] | undefined, seed: string): string {
+  const all = [main, ...(variants ?? [])].filter((t) => typeof t === 'string' && t.trim().length > 0);
+  if (!all.length) return main ?? '';
+  return all[stableHash(seed) % all.length];
+}
+
+/** Put cases the player has not seen in their last few games first; top up from the seen ones. */
+export function preferUnseen<T extends { id: string }>(
+  cases: T[],
+  seenIds: ReadonlySet<string>,
+  count: number,
+  rng: () => number = Math.random,
+): T[] {
+  const mix = (l: T[]) => shuffle(l, rng);
+  const fresh = mix(cases.filter((c) => !seenIds.has(c.id)));
+  const seen = mix(cases.filter((c) => seenIds.has(c.id)));
+  return [...fresh, ...seen].slice(0, count);
+}

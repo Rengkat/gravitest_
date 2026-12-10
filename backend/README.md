@@ -155,3 +155,16 @@ npm run check:ai -- --ping          # also send one tiny real request per active
 - Google AI Studio's newer `AQ.…` keys go in `GOOGLE_AI_API_KEY` exactly like the old `AIza…` keys.
 - If the AI replies "temporarily unavailable", the cause is in the backend log:
   `Primary model "…" failed: …` followed by `Fallback model "…" failed: …`.
+
+## Redis
+
+Redis is an accelerator, never the source of truth: every use fails open to Postgres, so the API keeps working if Redis is down.
+
+| Use | Where |
+| --- | --- |
+| Rate-limit counters shared by all instances | `src/redis/redis-throttler.storage.ts` |
+| Socket.IO rooms across instances | `src/redis/redis-io.adapter.ts` (needs `npm i @socket.io/redis-adapter`; the app boots without it) |
+| Job queues | BullMQ |
+| Cache-aside, locks, pub/sub (games overview, Heist config, notification fan-out) | `src/redis/cache.service.ts` (keys prefixed `gt:`) |
+
+`GET /health` reports `db` and `redis` (`degraded` when only Redis is down; `503` when the database is).

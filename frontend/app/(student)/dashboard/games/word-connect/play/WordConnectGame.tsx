@@ -305,6 +305,21 @@ export default function WordConnectGame({ initialSubject }: Props) {
     [level, busy, overlay, celebration, usedTiles, guess.length, wordLen, unlock, play, flyLetter],
   );
 
+  // Take the last letter back (button, Backspace key, or tapping the last filled slot).
+  const canEdit = !!level && !busy && !overlay && !celebration && guess.length > 0 && landed === guess.length;
+  const undo = useCallback(() => {
+    if (!canEdit) return;
+    setGuess((g) => g.slice(0, -1));
+    setLanded((n) => Math.max(0, n - 1));
+    play("undo");
+  }, [canEdit, play]);
+  const clearAll = useCallback(() => {
+    if (!canEdit) return;
+    setGuess([]);
+    setLanded(0);
+    play("undo");
+  }, [canEdit, play]);
+
   // Physical keyboard: type letters, Backspace takes the last one back.
   useEffect(() => {
     if (!level) return;
@@ -313,9 +328,7 @@ export default function WordConnectGame({ initialSubject }: Props) {
       if (e.key === "Backspace") {
         if (busy || overlay || celebration || guess.length === 0 || landed !== guess.length) return;
         e.preventDefault();
-        setGuess((g) => g.slice(0, -1));
-        setLanded((n) => Math.max(0, n - 1));
-        play("undo");
+        undo();
         return;
       }
       if (!/^[a-zA-Z]$/.test(e.key)) return;
@@ -327,7 +340,7 @@ export default function WordConnectGame({ initialSubject }: Props) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [level, busy, overlay, celebration, guess.length, landed, usedTiles, tap, play]);
+  }, [level, busy, overlay, celebration, guess.length, landed, usedTiles, tap, play, undo]);
 
   // ── checking a word once every letter has landed ──────────────────────
   const submitting = useRef(false);
@@ -698,6 +711,7 @@ export default function WordConnectGame({ initialSubject }: Props) {
                       key={i}
                       data-slot={i}
                       className={`as${shown ? " hl" : ""}${win ? " win" : ""}${shake ? " err" : ""}`}
+                      onClick={shown && i === guess.length - 1 ? undo : undefined}
                     >
                       {shown}
                     </div>
@@ -710,7 +724,7 @@ export default function WordConnectGame({ initialSubject }: Props) {
 
         <div className="bottom-area">
           <div className="tiles-lbl">
-            {error ? error : "tap a circle to place a letter"}
+            {error ? error : "tap a circle to place a letter · made a mistake? tap Undo"}
           </div>
           <div className="l-tiles">
             {level.tiles.map((l, i) => (
@@ -732,6 +746,14 @@ export default function WordConnectGame({ initialSubject }: Props) {
                 {l}
               </div>
             ))}
+          </div>
+          <div className="wc-edit">
+            <button type="button" className="wc-edit-btn" onClick={undo} disabled={!canEdit} aria-label="Undo last letter">
+              ⌫ Undo
+            </button>
+            <button type="button" className="wc-edit-btn" onClick={clearAll} disabled={!canEdit} aria-label="Clear all letters">
+              ✕ Clear
+            </button>
           </div>
         </div>
       </div>

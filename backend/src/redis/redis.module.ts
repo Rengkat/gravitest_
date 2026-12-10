@@ -9,7 +9,11 @@ import { ConfigType } from '@nestjs/config';
 import Redis, { RedisOptions } from 'ioredis';
 import redisConfig from 'src/config/redisConfig';
 
-export const REDIS_CLIENT = 'REDIS_CLIENT';
+import { REDIS_CLIENT } from './redis.constants';
+import { CacheService } from './cache.service';
+
+// Re-exported so the existing `import { REDIS_CLIENT } from 'src/redis/redis.module'` keeps working.
+export { REDIS_CLIENT };
 
 const logger = new Logger('Redis');
 
@@ -69,8 +73,9 @@ function attachListeners(client: Redis): Redis {
         return attachListeners(client);
       },
     },
+    CacheService,
   ],
-  exports: [REDIS_CLIENT],
+  exports: [REDIS_CLIENT, CacheService],
 })
 export class RedisModule implements OnApplicationShutdown {
   constructor(@Inject(REDIS_CLIENT) private readonly client: Redis) {}

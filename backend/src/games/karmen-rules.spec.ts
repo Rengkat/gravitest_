@@ -132,3 +132,29 @@ test('svg avatars: plain art passes; anything executable is refused', () => {
   assert.equal(R.sanitizeSvg('<svg><a href="javascript:alert(1)"><rect/></a></svg>'), null);
   assert.equal(R.sanitizeSvg('<svg><foreignObject><div/></foreignObject></svg>'), null);
 });
+
+test('clue variants are cleaned and bounded', () => {
+  const ok = R.cleanClueVariants({ clueFood: ['  Jollof  ', 'jollof', '', 'Suya'] });
+  assert.deepEqual(ok.errors, []);
+  assert.deepEqual(ok.value.clueFood, ['Jollof', 'Suya'], 'trimmed, de-duplicated, blanks dropped');
+  assert.ok(R.cleanClueVariants({ nope: ['x'] }).errors.length, 'unknown field');
+  assert.ok(R.cleanClueVariants({ clueFood: 'x' }).errors.length, 'not a list');
+  assert.ok(R.cleanClueVariants({ clueFood: Array.from({ length: 9 }, (_, i) => `v${i}`) }).errors.length, 'too many');
+  assert.ok(R.cleanClueVariants({ clueFood: ['x'.repeat(501)] }).errors.length, 'too long');
+  assert.deepEqual(R.cleanClueVariants(undefined).value, {});
+});
+
+test('pickClueText is stable per seed and can reach every wording', () => {
+  assert.equal(R.pickClueText('main', undefined, 's'), 'main');
+  assert.equal(R.pickClueText('main', ['a', 'b'], 'seed-1'), R.pickClueText('main', ['a', 'b'], 'seed-1'));
+  const seen = new Set(Array.from({ length: 60 }, (_, i) => R.pickClueText('main', ['a', 'b'], `g${i}`)));
+  assert.deepEqual([...seen].sort(), ['a', 'b', 'main']);
+});
+
+test('preferUnseen puts new cases first and tops up from seen ones', () => {
+  const cases = ['1', '2', '3', '4', '5'].map((id) => ({ id }));
+  const out = R.preferUnseen(cases, new Set(['1', '2']), 4);
+  assert.equal(out.length, 4);
+  assert.deepEqual(out.slice(0, 3).map((c) => c.id).sort(), ['3', '4', '5']);
+  assert.equal(R.preferUnseen(cases, new Set(['1', '2', '3', '4', '5']), 3).length, 3);
+});

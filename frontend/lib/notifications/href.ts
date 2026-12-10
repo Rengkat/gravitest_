@@ -42,6 +42,9 @@ const STUDENT_ROUTES: RegExp[] = [
   "^/dashboard/challenges/[^/]+/result$",  // /dashboard/challenges/[id]/result
   "^/dashboard/games$",  // /dashboard/games
   "^/dashboard/games/algebra-heist$",  // /dashboard/games/algebra-heist
+  "^/dashboard/games/algebra-heist/leaderboard$",  // /dashboard/games/algebra-heist/leaderboard
+  "^/dashboard/games/algebra-heist/play$",  // /dashboard/games/algebra-heist/play
+  "^/dashboard/games/algebra-heist/history$",  // /dashboard/games/algebra-heist/history
   "^/dashboard/games/madam-koi-koi$",  // /dashboard/games/madam-koi-koi
   "^/dashboard/games/madam-koi-koi/leaderboard$",  // /dashboard/games/madam-koi-koi/leaderboard
   "^/dashboard/games/madam-koi-koi/play$",  // /dashboard/games/madam-koi-koi/play
@@ -128,6 +131,9 @@ const ADMIN_ROUTES: RegExp[] = [
   "^/dashboard/billing$",  // /dashboard/billing
   "^/dashboard/games$",  // /dashboard/games
   "^/dashboard/games/algebra-heist$",  // /dashboard/games/algebra-heist
+  "^/dashboard/games/algebra-heist/leaderboard$",  // /dashboard/games/algebra-heist/leaderboard
+  "^/dashboard/games/algebra-heist/play$",  // /dashboard/games/algebra-heist/play
+  "^/dashboard/games/algebra-heist/history$",  // /dashboard/games/algebra-heist/history
   "^/dashboard/games/madam-koi-koi$",  // /dashboard/games/madam-koi-koi
   "^/dashboard/games/madam-koi-koi/leaderboard$",  // /dashboard/games/madam-koi-koi/leaderboard
   "^/dashboard/games/madam-koi-koi/play$",  // /dashboard/games/madam-koi-koi/play

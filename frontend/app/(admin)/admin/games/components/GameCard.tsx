@@ -1,17 +1,6 @@
 "use client";
 
-import {
-  Settings,
-  Brain,
-  BarChart3,
-  Play,
-  Gamepad2,
-  Trophy,
-  Puzzle,
-  MapPin,
-  Calculator,
-  Flag,
-} from "lucide-react";
+import { Settings, Brain, BarChart3, Gamepad2, Trophy, Puzzle, MapPin, Calculator } from "lucide-react";
 import type { Game, ViewMode } from "../types";
 import { CATEGORY_CONFIG, STATUS_CONFIG, GAME_CONFIGS } from "../constants";
 
@@ -20,8 +9,6 @@ const ICON_MAP: Record<string, any> = {
   "word-connect": Puzzle,
   "madam-karmen": MapPin,
   "algebra-heist": Calculator,
-  "nigerian-trail": Flag,
-  "zombie-logic": Brain,
 };
 
 interface Props {
@@ -82,9 +69,7 @@ export function GameCard({ game, onOpen }: Props) {
           <StatCol label="Completion" value={game.tracked ? `${game.completionRate}%` : "—"} />
         </div>
         <p className="mt-2 text-[10px] text-text-muted">
-          {game.tracked
-            ? `Last played: ${game.lastUpdated}`
-            : "Runs in the browser — no play data is recorded yet."}
+          {game.tracked ? `Last played: ${game.lastUpdated}` : "Waiting for the first game to be played."}
         </p>
 
         {/* Mini bar chart — weekly trend */}

@@ -726,3 +726,237 @@ export async function getGamesSummary(): Promise<GameCrowdSummary[]> {
   const { data } = await apiClient.get("/games/overview/summary");
   return data;
 }
+
+// ═══════════════════════════════════════════════
+// BIODUN'S ALGEBRA HEIST
+// ═══════════════════════════════════════════════
+
+export type HeistClass = "JSS1" | "JSS2" | "JSS3" | "SSS1" | "SSS2" | "SSS3";
+
+export interface HeistClassInfo {
+  key: HeistClass;
+  label: string;
+  description: string;
+  difficulty: "Easy" | "Medium" | "Hard" | "Expert";
+  equations: number;
+  playable: boolean;
+}
+
+export interface HeistScoring {
+  doorBase: number;
+  timeBonusDivisor: number;
+  streakBonus: number;
+  roomClearBonus: number;
+}
+
+export interface HeistConfig {
+  status: GameStatus;
+  title: string;
+  tagline: string;
+  roomCount: number;
+  doorsPerRoom: number;
+  rooms: { name: string; emoji: string }[];
+  classes: HeistClassInfo[];
+  rules: {
+    roomTimes: number[];
+    extraSecondsPerStep: number;
+    maxWrongTiles: number;
+    maxTimeouts: number;
+    wrongTilePenaltySec: number;
+    maxHints: number;
+    hintPenaltySec: number;
+  };
+  scoring: HeistScoring;
+  leaderboardEnabled: boolean;
+  soundDefaultOn: boolean;
+  player: { displayName: string; firstName: string };
+  ready: boolean;
+  notReadyReason: string | null;
+}
+
+export async function getHeistConfig(): Promise<HeistConfig> {
+  const { data } = await apiClient.get("/games/algebra-heist/config");
+  return data;
+}
+
+export interface HeistDoor {
+  index: number;
+  state: "solved" | "active" | "open";
+}
+
+export interface HeistView {
+  sessionId: string;
+  classLevel: HeistClass;
+  room: number;
+  totalRooms: number;
+  roomName: string;
+  roomEmoji: string;
+  doors: HeistDoor[];
+  currentDoor: number;
+  equation: string;
+  stepCount: number;
+  slots: (string | null)[];
+  tiles: string[];
+  wrongTries: number;
+  maxWrongTiles: number;
+  timeLimitSec: number;
+  secondsLeft: number;
+  canSwitchDoor: boolean;
+  hintsLeft: number;
+  streak: number;
+  score: number;
+  timeouts: number;
+  maxTimeouts: number;
+  danger: number;
+}
+
+export type HeistEndReason = "escaped" | "caught_wrong_tiles" | "caught_timeouts" | "walked_away" | "abandoned";
+
+export interface HeistEndSummary {
+  status: "won" | "lost" | "quit";
+  endReason: HeistEndReason;
+  classLevel: HeistClass;
+  score: number;
+  xpEarned: number;
+  roomsCleared: number;
+  doorsSolved: number;
+  bestStreak: number;
+  hintsUsed: number;
+  durationSec: number;
+  newBest: boolean;
+}
+
+export type HeistEvent = "correct" | "wrong" | "door_solved" | "room_cleared" | "escaped" | "caught";
+
+export interface HeistPlaceResponse {
+  event: HeistEvent;
+  slot: number;
+  tile: string;
+  view: HeistView | null;
+  scoreDelta?: number;
+  streak?: number;
+  solvedDoor?: number;
+  nextDoor?: number;
+  roomCleared?: { room: number; bonus: number; nextRoomName: string | null; nextRoomEmoji: string | null };
+  caughtReason?: "wrong_tiles" | "timeouts";
+  end?: HeistEndSummary;
+}
+
+export interface HeistTimeoutResponse {
+  event: "timeout" | "caught" | "not_expired";
+  view: HeistView | null;
+  caughtReason?: "timeouts";
+  end?: HeistEndSummary;
+}
+
+export interface HeistHintResponse {
+  hint: string;
+  hintsLeft: number;
+  view: HeistView;
+}
+
+export async function startHeistSession(classLevel: HeistClass): Promise<HeistView> {
+  const { data } = await apiClient.post("/games/algebra-heist/start", { classLevel });
+  return data;
+}
+
+/** The unfinished game to resume after a refresh, or null. */
+export async function getActiveHeistSession(): Promise<HeistView | null> {
+  const { data } = await apiClient.get("/games/algebra-heist/me/active");
+  return data && data.sessionId ? (data as HeistView) : null;
+}
+
+export async function selectHeistDoor(sessionId: string, door: number): Promise<{ view: HeistView }> {
+  const { data } = await apiClient.post("/games/algebra-heist/select-door", { sessionId, door });
+  return data;
+}
+
+export async function placeHeistTile(sessionId: string, slot: number, tile: string): Promise<HeistPlaceResponse> {
+  const { data } = await apiClient.post("/games/algebra-heist/place", { sessionId, slot, tile });
+  return data;
+}
+
+export async function timeoutHeist(sessionId: string): Promise<HeistTimeoutResponse> {
+  const { data } = await apiClient.post("/games/algebra-heist/timeout", { sessionId });
+  return data;
+}
+
+export async function heistHint(sessionId: string): Promise<HeistHintResponse> {
+  const { data } = await apiClient.post("/games/algebra-heist/hint", { sessionId });
+  return data;
+}
+
+export async function quitHeist(sessionId: string): Promise<{ end: HeistEndSummary }> {
+  const { data } = await apiClient.post("/games/algebra-heist/quit", { sessionId });
+  return data;
+}
+
+export interface HeistStats {
+  gamesPlayed: number;
+  gamesWon: number;
+  bestScore: number;
+  doorsSolved: number;
+  bestStreak: number;
+  totalXp: number;
+  bestClass: HeistClass | null;
+}
+
+export async function getMyHeistStats(): Promise<HeistStats> {
+  const { data } = await apiClient.get("/games/algebra-heist/me/stats");
+  return data;
+}
+
+export interface HeistGameSummary {
+  id: string;
+  classLevel: HeistClass;
+  status: "won" | "lost" | "quit";
+  endReason: HeistEndReason;
+  score: number;
+  roomsCleared: number;
+  doorsSolved: number;
+  bestStreak: number;
+  xpEarned: number;
+  durationSec: number;
+  playedAt: string;
+}
+
+export interface HeistHistoryResult {
+  items: HeistGameSummary[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export async function getMyHeistHistory(params?: { page?: number; limit?: number }): Promise<HeistHistoryResult> {
+  const { data } = await apiClient.get("/games/algebra-heist/me/history", { params });
+  return data;
+}
+
+export interface HeistLeaderboardEntry {
+  rank: number;
+  userId: string;
+  name: string;
+  avatarUrl: string | null;
+  bestScore: number;
+  gamesPlayed: number;
+  incentiveEligible: boolean;
+  isCurrentUser: boolean;
+}
+
+export interface HeistLeaderboardResult {
+  entries: HeistLeaderboardEntry[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  periodResetsAt: string;
+}
+
+export async function getHeistMonthlyLeaderboard(params?: {
+  page?: number;
+  limit?: number;
+}): Promise<HeistLeaderboardResult> {
+  const { data } = await apiClient.get("/games/algebra-heist/leaderboard/monthly", { params });
+  return data;
+}

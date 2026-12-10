@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { GameSetting } from './entities/game-setting.entity';
+import { mergeHeistSettings } from './algebra-heist-rules';
 
 export type GameStatus = 'active' | 'beta' | 'maintenance' | 'disabled';
 
@@ -76,9 +77,13 @@ export class GameSettingsService {
     return next;
   }
 
-  /** Status of any game; only Word Connect is stored so far, others are active. */
+  /** Status of any game; Word Connect and Algebra Heist store theirs, others are active. */
   async statusFor(slug: string): Promise<GameStatus> {
     if (slug === WORD_CONNECT_KEY) return (await this.getWordConnect()).status;
+    if (slug === 'algebra-heist') {
+      const row = await this.repo.findOne({ where: { key: 'algebra-heist' } });
+      return mergeHeistSettings(row?.value).status;
+    }
     return 'active';
   }
 }

@@ -127,6 +127,11 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // The marketing/auth pages are light-only designs. Declaring it stops browsers that auto-darken
+  // pages (Chrome/Samsung "force dark", dark-OS form controls) from inverting some colours and not
+  // others, which is what made the landing text unreadable. The signed-in app opts back in with
+  // html.dark { color-scheme: dark } (theme.css).
+  colorScheme: "light",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#1a4a2e" },
     { media: "(prefers-color-scheme: dark)", color: "#0d2b1a" },

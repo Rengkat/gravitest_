@@ -105,6 +105,8 @@ export interface KoiCase {
   clueLanguage: string;
   clueMineral: string;
   extraHint: string;
+  /** Alternative wordings per clue field; one of main + variants is shown per game. */
+  clueVariants?: Partial<Record<ClueField, string[]>>;
   regionKey: string | null;
   wrongAnswers: string[];
   isActive: boolean;

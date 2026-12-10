@@ -846,3 +846,11 @@
 @media (prefers-reduced-motion: reduce) {
   .wc-root *, .wc-fly, .wc-particle { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Undo / Clear under the letter circles */
+.wc-root .wc-edit { display: flex; justify-content: center; gap: 10px; margin-top: 12px; }
+.wc-root .wc-edit-btn { font: inherit; font-weight: 800; font-size: .85rem; padding: 9px 18px; border-radius: 999px; border: 2px solid rgba(255,255,255,.28); background: rgba(255,255,255,.1); color: #fff; cursor: pointer; transition: transform .12s, background .15s, opacity .15s; min-height: 40px; }
+.wc-root .wc-edit-btn:hover:not(:disabled) { background: rgba(255,255,255,.2); }
+.wc-root .wc-edit-btn:active:not(:disabled) { transform: scale(.95); }
+.wc-root .wc-edit-btn:disabled { opacity: .35; cursor: not-allowed; }
+.wc-root .as.hl { cursor: pointer; }

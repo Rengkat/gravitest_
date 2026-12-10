@@ -1,14 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { GameSettingsService, GameStatus } from './game-settings.service';
+import { CacheService } from 'src/redis/cache.service';
 
 // Ids match the frontend game catalogue (lib/constants/games.ts).
 export type GameId =
   | 'who-wants-to-be-scholar'
   | 'where-is-madam-karmen'
   | 'word-connect'
-  | 'nigerian-trail'
-  | 'zombie-logic'
   | 'algebra-heist';
 
 interface TrackedSource {
@@ -34,7 +33,7 @@ const SOURCES: TrackedSource[] = [
   },
   {
     id: 'where-is-madam-karmen',
-    name: 'Where Is Madam Karmen?',
+    name: 'Where Is Madam Koi Koi?',
     table: 'karmen_sessions',
     scoreCol: 'score',
     winStatus: 'won',
@@ -48,13 +47,14 @@ const SOURCES: TrackedSource[] = [
     winStatus: 'completed',
     contentSql: 'SELECT COUNT(*) AS n FROM word_connect_puzzles WHERE "isActive" = true',
   },
-];
-
-// Games that run entirely in the browser and record nothing on the server.
-const UNTRACKED: Array<{ id: GameId; name: string }> = [
-  { id: 'nigerian-trail', name: 'The Nigerian Trail' },
-  { id: 'zombie-logic', name: 'Zombie Logic: Masquerade Exodus' },
-  { id: 'algebra-heist', name: "Biodun's Algebra Heist" },
+  {
+    id: 'algebra-heist',
+    name: "Biodun's Algebra Heist",
+    table: 'algebra_heist_sessions',
+    scoreCol: 'score',
+    winStatus: 'won',
+    contentSql: 'SELECT COUNT(*) AS n FROM algebra_heist_equations WHERE "isActive" = true',
+  },
 ];
 
 export interface GameOverviewRow {
@@ -82,6 +82,7 @@ export class GamesStatsService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly settings: GameSettingsService,
+    private readonly cache: CacheService,
   ) {}
 
   // Plays = finished games (a game still running isn't a result yet).
@@ -126,9 +127,13 @@ export class GamesStatsService {
     };
   }
 
-  /** Admin → Games page. Every number comes from the database. */
-  async getAdminOverview(): Promise<GameOverviewRow[]> {
-    const tracked = await Promise.all(
+  /** Admin → Games page. Every number comes from the database (cached briefly; admin writes clear it). */
+  getAdminOverview(): Promise<GameOverviewRow[]> {
+    return this.cache.wrap('games:overview:admin', 30, () => this.computeAdminOverview());
+  }
+
+  private computeAdminOverview(): Promise<GameOverviewRow[]> {
+    return Promise.all(
       SOURCES.map(async (src): Promise<GameOverviewRow> => {
         const [agg, status] = await Promise.all([
           this.aggregate(src),
@@ -137,34 +142,19 @@ export class GamesStatsService {
         return { id: src.id, name: src.name, tracked: true, status, ...agg };
       }),
     );
-    const untracked: GameOverviewRow[] = UNTRACKED.map((g) => ({
-      id: g.id,
-      name: g.name,
-      tracked: false,
-      status: 'active',
-      totalPlays: 0,
-      uniquePlayers: 0,
-      avgScore: 0,
-      completionRate: 0,
-      avgSessionSeconds: 0,
-      contentCount: null,
-      lastPlayedAt: null,
-      weeklyPlays: [0, 0, 0, 0, 0, 0, 0],
-    }));
-    return [...tracked, ...untracked];
   }
 
   /** Student hub: just the crowd numbers per game. */
-  async getPublicSummary() {
-    const rows = await this.getAdminOverview();
-    return rows
-      .filter((r) => r.tracked)
-      .map((r) => ({
+  getPublicSummary() {
+    return this.cache.wrap('games:overview:public', 30, async () => {
+      const rows = await this.getAdminOverview();
+      return rows.map((r) => ({
         id: r.id,
         players: r.uniquePlayers,
         plays: r.totalPlays,
         completionRate: r.completionRate,
       }));
+    });
   }
 
   /** Student dashboard: this player's results across games, one call. */

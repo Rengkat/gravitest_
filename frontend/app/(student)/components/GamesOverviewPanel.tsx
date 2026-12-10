@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Crown, Gamepad2, Search, Type, type LucideIcon } from "lucide-react";
+import { Crown, DoorOpen, Gamepad2, Search, Type, type LucideIcon } from "lucide-react";
 import KoiRecentGames from "./KoiRecentGames";
 import { useMyGamesOverview, useWordConnectStats } from "@/lib/hooks/useWordConnect";
 import ScholarRecentGames from "./ScholarRecentGames";
@@ -39,6 +39,13 @@ const GAMES: GameMeta[] = [
     icon: Type,
     accent: "text-sky-500",
     unit: "₦",
+  },
+  {
+    id: "algebra-heist",
+    href: "/dashboard/games/algebra-heist",
+    icon: DoorOpen,
+    accent: "text-lime-500",
+    unit: "",
   },
 ];
 

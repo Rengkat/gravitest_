@@ -22,7 +22,7 @@ import { KarmenArtifact } from './entities/karmen-artifact.entity';
 import { KarmenWitness } from './entities/karmen-witness.entity';
 import { KarmenSettingsService } from './karmen-settings.service';
 import { KarmenService } from './karmen.service';
-import { sanitizeSvg } from './karmen-rules';
+import { cleanClueVariants, sanitizeSvg } from './karmen-rules';
 import {
   CreateKarmenArtifactDto,
   CreateKarmenCaseDto,
@@ -115,7 +115,10 @@ export class KarmenAdminController {
   @Post('cases')
   async createCase(@Body() dto: CreateKarmenCaseDto) {
     await this.assertCaseLinks(dto.regionKey, dto.wrongAnswers);
-    return this.caseRepo.save(this.caseRepo.create({ ...dto, wrongAnswers: dto.wrongAnswers ?? [], isActive: dto.isActive ?? true }));
+    const clueVariants = this.checkVariants(dto.clueVariants) ?? {};
+    return this.caseRepo.save(
+      this.caseRepo.create({ ...dto, clueVariants, wrongAnswers: dto.wrongAnswers ?? [], isActive: dto.isActive ?? true }),
+    );
   }
 
   @Patch('cases/:id')
@@ -123,8 +126,17 @@ export class KarmenAdminController {
     if (dto.regionKey !== undefined || dto.wrongAnswers !== undefined) {
       await this.assertCaseLinks(dto.regionKey, dto.wrongAnswers, id);
     }
-    await this.caseRepo.update(id, dto);
+    const clueVariants = this.checkVariants(dto.clueVariants);
+    await this.caseRepo.update(id, { ...dto, ...(clueVariants !== undefined ? { clueVariants } : {}) });
     return this.caseRepo.findOne({ where: { id } });
+  }
+
+  /** Cleaned variants (or undefined when not submitted); bad input is a 400 with every problem listed. */
+  private checkVariants(raw: unknown) {
+    if (raw === undefined) return undefined;
+    const { value, errors } = cleanClueVariants(raw);
+    if (errors.length) throw new BadRequestException(errors);
+    return value;
   }
 
   @Delete('cases/:id')

@@ -1,12 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Gamepad2, Plus, Search, RefreshCw, Users, Brain, Star, Activity } from "lucide-react";
+import { Gamepad2, Search, RefreshCw, Users, Brain, Activity } from "lucide-react";
 import { useGames } from "./useGames";
 import { GameCard } from "./components/GameCard";
-import { GameSettingsPanel } from "./components/GameSettingsPanel";
-import { GameAnalyticsPanel } from "./components/GameAnalyticsPanel";
-import { QuestionsPanel } from "./components/QuestionsPanel";
 import { ScholarSettingsPanel } from "./components/ScholarSettingsPanel";
 import { ScholarAnalyticsPanel, ScholarQuestionsPanel } from "./components/ScholarPanels";
 import { WordConnectSettingsPanel } from "./components/WordConnectSettingsPanel";
@@ -14,6 +11,9 @@ import { WordConnectAnalyticsPanel } from "./components/WordConnectAnalyticsPane
 import { WordConnectPuzzlesPanel } from "./components/WordConnectPuzzlesPanel";
 import { KoiSettingsPanel } from "./components/KoiSettingsPanel";
 import { KoiAnalyticsPanel, KoiContentPanel } from "./components/KoiContentPanel";
+import { HeistSettingsPanel } from "./components/HeistSettingsPanel";
+import { HeistContentPanel } from "./components/HeistContentPanel";
+import { HeistAnalyticsPanel } from "./components/HeistAnalyticsPanel";
 import { MiniStatCard } from "./components/Primitives";
 import { CATEGORY_CONFIG, STATUS_CONFIG } from "./constants";
 import type { GameCategory, GameStatus, ViewMode } from "./types";
@@ -30,8 +30,6 @@ export default function AdminGamesPage() {
     selectedGame,
     viewMode,
     setViewMode,
-    saveSettings,
-    updateGameStatus,
     openGame,
     closeGame,
   } = useGames();
@@ -47,17 +45,14 @@ export default function AdminGamesPage() {
           <div>
             <h1 className="font-serif text-3xl text-green-900 mb-2">Game Management</h1>
             <p className="text-text-muted">
-              Manage all educational games, content banks and game settings.
+              Manage the four student games: content banks, rules and live stats.
             </p>
           </div>
-          <button className="flex items-center gap-2 px-5 py-3 rounded-xl bg-green-800 text-white hover:bg-green-700 transition-all shadow-lg hover:shadow-xl font-semibold text-sm">
-            <Plus size={18} /> Add New Game
-          </button>
         </div>
       </div>
 
       {/* ─── SUMMARY STATS ─── */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">
         <MiniStatCard
           icon={Gamepad2}
           label="Total Games"
@@ -81,13 +76,6 @@ export default function AdminGamesPage() {
           label="Content Items"
           value={stats.totalQuestions.toLocaleString()}
           color="#8b5cf6"
-        />
-        <MiniStatCard
-          icon={Star}
-          label="Tracked Games"
-          value={stats.trackedGames}
-          sub="report real play data"
-          color="#f59e0b"
         />
         <MiniStatCard
           icon={Activity}
@@ -180,8 +168,7 @@ export default function AdminGamesPage() {
         {/* Detail panel */}
         {showDetail && selectedGame && (
           <div className="lg:col-span-3">
-            {/* Who Wants to Be a Scholar, Madam Koi Koi and Word Connect are backed by the real API
-                (settings, content bank, stats); the other games still use the placeholder panels. */}
+            {/* Every game is backed by the real API: settings, content bank and live stats. */}
             {selectedGame.slug === "scholar" ? (
               <>
                 {viewMode === "settings" && <ScholarSettingsPanel onClose={closeGame} />}
@@ -202,21 +189,9 @@ export default function AdminGamesPage() {
               </>
             ) : (
               <>
-                <p className="mb-3 rounded-xl bg-amber-50 px-4 py-2.5 text-[12px] text-amber-800">
-                  {selectedGame.tracked
-                    ? "This game doesn’t have server-side settings or content editing yet — edits here are not saved."
-                    : "This game runs entirely in the browser, so it has no play data, stored content or saved settings yet."}
-                </p>
-                {viewMode === "settings" && (
-                  <GameSettingsPanel
-                    game={selectedGame}
-                    onSave={saveSettings}
-                    onStatusChange={updateGameStatus}
-                    onClose={closeGame}
-                  />
-                )}
-                {viewMode === "analytics" && <GameAnalyticsPanel game={selectedGame} onClose={closeGame} />}
-                {viewMode === "questions" && <QuestionsPanel game={selectedGame} onClose={closeGame} />}
+                {viewMode === "settings" && <HeistSettingsPanel onClose={closeGame} />}
+                {viewMode === "analytics" && <HeistAnalyticsPanel onClose={closeGame} />}
+                {viewMode === "questions" && <HeistContentPanel onClose={closeGame} />}
               </>
             )}
           </div>

@@ -79,7 +79,7 @@ export const GAMES: Game[] = [
     title: "Biodun's Algebra Heist",
     description: "Solve equations to help Biodun outrun the monster!",
     longDescription:
-      "Each locked door stands between Biodun and freedom — and each door is an algebra equation. Drag number and operation tiles into the correct order to solve and unlock. The monster gets closer with every second you waste!",
+      "A monster is chasing Biodun through a vault, and every locked door is an algebra equation. Drag the tiles into the right step order (or just tap them) to unlock it. Clear every room before the clock and the monster catch up. Pick JSS1 to SSS3 and climb from simple equations to quadratics.",
     icon: "algebra",
     accentColor: "from-lime-400 via-green-400 to-emerald-500",
     glowColor: "#84CC16",

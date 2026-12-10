@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { CacheService } from 'src/redis/cache.service';
 import { Subject, Observable } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { NotificationEvent } from '../types/notification.types';
@@ -7,8 +8,21 @@ import { NotificationEvent } from '../types/notification.types';
 export class NotificationEventsEmitter {
   private readonly streams = new Map<string, Subject<NotificationEvent>>();
 
+  // Optional so unit specs that build the emitter alone keep working. With Redis, an event
+  // raised on one instance also reaches the user's tabs connected to the others.
+  constructor(@Optional() private readonly cache?: CacheService) {
+    this.cache?.subscribe<NotificationEvent>('notifications:events', (event, fromSelf) => {
+      if (!fromSelf) this.deliver(event);
+    });
+  }
+
   emit(event: NotificationEvent): void {
-    // Delivers instantly only to this specific user's connected tabs
+    this.deliver(event);
+    void this.cache?.publish('notifications:events', event);
+  }
+
+  // Delivers instantly only to this specific user's connected tabs
+  private deliver(event: NotificationEvent): void {
     this.streams.get(event.userId)?.next(event);
   }
 

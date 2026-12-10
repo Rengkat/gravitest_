@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app.module';
 import * as passport from 'passport';
 import { requestContextMiddleware } from './common/request-context/request-context';
+import { RedisIoAdapter } from './redis/redis-io.adapter';
 async function bootstrap() {
   // rawBody: true is REQUIRED for Paystack webhook signature verification —
   // TransactionsService.handleWebhook() HMACs req.rawBody against the
@@ -19,6 +20,12 @@ async function bootstrap() {
   // making it (and every service using it) request-scoped — that bubbling is
   // what kept the subscription renewal/expiry cron jobs from ever running.
   app.use(requestContextMiddleware);
+
+  // Socket.IO over Redis pub/sub so realtime works across multiple API instances
+  // (falls back to the in-memory adapter, with a warning, if the package is absent).
+  const ioAdapter = new RedisIoAdapter(app);
+  ioAdapter.connectToRedis();
+  app.useWebSocketAdapter(ioAdapter);
 
   // ── Get ConfigService from the DI container ──
   const configService = app.get(ConfigService);

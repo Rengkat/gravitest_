@@ -44,7 +44,9 @@ import redisConfig from './config/redisConfig';
 import storageConfig from './config/storageConfig';
 import searchConfig from './config/searchConfig';
 import vectorConfig from './config/vectorConfig';
-import { RedisModule } from './redis/redis.module';
+import { RedisModule, REDIS_CLIENT } from './redis/redis.module';
+import { RedisThrottlerStorage } from './redis/redis-throttler.storage';
+import type Redis from 'ioredis';
 import { QueueModule } from './queue/queue.module';
 import { StorageModule } from './storage/storage.module';
 import { SearchModule } from './search/search.module';
@@ -214,7 +216,11 @@ const ENV = process.env.NODE_ENV;
     }),
 
     ThrottlerModule.forRootAsync({
-      useFactory: () => ({
+      // RedisModule is @Global, so REDIS_CLIENT is injectable here. Counters live in Redis so the
+      // limit is shared across instances (with an in-process fallback when Redis is down).
+      inject: [REDIS_CLIENT],
+      useFactory: (redis: Redis) => ({
+        storage: new RedisThrottlerStorage(redis),
         throttlers: [
           {
             ttl: parseInt(process.env.THROTTLE_TTL_MS || '60000', 10),
