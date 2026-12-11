@@ -20,11 +20,7 @@ import {
 } from "@/lib/constants/contents";
 import { uploadLibraryFile, type LibraryStorageFolder } from "@/lib/api/storage";
 import { createLibraryContent } from "@/lib/api/library";
-import {
-  toBackendContentType,
-  toBackendSubject,
-  toBackendExamTypes,
-} from "@/lib/api/contentMapping";
+import { toBackendContentType, toBackendSubject, toBackendExamTypes } from "@/lib/api/contentMapping";
 import { extractErrorMessage } from "@/lib/api/client";
 
 interface Props {
@@ -66,6 +62,13 @@ const EXAM_LABELS: Record<string, string> = {
   arcon: "ARCON",
   mlscn: "MLSCN",
   pcn: "PCN",
+  cis: "CIS",
+  nls: "Law School",
+  mdcn: "MDCN",
+  npmcn: "NPMCN",
+  wacs: "WACS",
+  wacp: "WACP",
+  coren: "COREN",
   all: "All",
 };
 
@@ -125,9 +128,7 @@ export function AddContentModal({ onClose, onAdd }: Props) {
       if (form.file) {
         const folder: LibraryStorageFolder =
           form.type === "video" ? "videos" : form.type === "ebook" ? "ebooks" : "documents";
-        const result = await uploadLibraryFile(form.file, folder, (p) =>
-          setUploadPercent(p.percent),
-        );
+        const result = await uploadLibraryFile(form.file, folder, (p) => setUploadPercent(p.percent));
         // Free content is served from its public CDN URL directly; gated
         // content stores only the R2 key so the real link is never
         // exposed until GET /library/:id/play confirms access.
@@ -384,8 +385,8 @@ export function AddContentModal({ onClose, onAdd }: Props) {
                 className={inputCls}
               />
               <p className="text-[11px] text-gray-400 mt-1">
-                Leave blank to gate this by subscription tier instead of a one-time price — a price
-                here makes it a pay-per-item purchase regardless of the tier picked above.
+                Leave blank to gate this by subscription tier instead of a one-time price — a
+                price here makes it a pay-per-item purchase regardless of the tier picked above.
               </p>
             </div>
           )}

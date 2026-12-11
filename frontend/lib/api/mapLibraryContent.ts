@@ -31,6 +31,13 @@ const EXAM_LABELS: Record<string, string> = {
   arcon: "ARCON",
   mlscn: "MLSCN",
   pcn: "PCN",
+  cis: "CIS",
+  nls: "Law School",
+  mdcn: "MDCN",
+  npmcn: "NPMCN",
+  wacs: "WACS",
+  wacp: "WACP",
+  coren: "COREN",
 };
 
 const PROFESSIONAL_EXAMS = new Set([
@@ -46,6 +53,13 @@ const PROFESSIONAL_EXAMS = new Set([
   "arcon",
   "mlscn",
   "pcn",
+  "cis",
+  "nls",
+  "mdcn",
+  "npmcn",
+  "wacs",
+  "wacp",
+  "coren",
 ]);
 
 /**

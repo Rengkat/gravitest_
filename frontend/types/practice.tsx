@@ -20,7 +20,14 @@ export type ProfessionalExam =
   | "NIQS"
   | "ARCON"
   | "MLSCN"
-  | "PCN";
+  | "PCN"
+  | "CIS"
+  | "NLS"
+  | "MDCN"
+  | "NPMCN"
+  | "WACS"
+  | "WACP"
+  | "COREN";
 
 // School (internal) vs private (external) candidate — only WAEC, NECO,
 // NABTEB, BECE and Junior NECO actually register candidates this way.
@@ -33,6 +40,8 @@ export interface PracticeConfig {
   // = both streams included in question selection.
   candidateType?: CandidateType;
   professionalExam?: ProfessionalExam;
+  // Level/stage id within the professional exam (see PROFESSIONAL_EXAMS[].levels)
+  professionalLevel?: string;
   year?: string;
   subject?: string; // single subject (non-JAMB)
   subjects?: string[]; // multi-subject (JAMB)

@@ -12,7 +12,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { PracticeConfig, CANDIDATE_TYPE_EXAMS } from "@/types/practice";
-import { CANDIDATE_TYPE_OPTIONS } from "@/lib/constants/practice";
+import { CANDIDATE_TYPE_OPTIONS, getProfessionalLevel } from "@/lib/constants/practice";
 import { CbtPart, SessionMode } from "@/lib/session/practiceSession";
 import { resolveSessionSettings } from "@/lib/session/sessionSettings";
 
@@ -51,6 +51,17 @@ export default function StepThreeSummary({
       label: "Exam",
       value: config.examType === "PROFESSIONAL" ? config.professionalExam : config.examType,
     },
+    ...(config.examType === "PROFESSIONAL" && config.professionalLevel
+      ? [
+          {
+            icon: Layers,
+            label: "Level",
+            value:
+              getProfessionalLevel(config.professionalExam, config.professionalLevel)?.label ??
+              config.professionalLevel,
+          },
+        ]
+      : []),
     ...(config.subjects?.length
       ? [{ icon: BookOpen, label: "Subjects", value: config.subjects.join(", ") }]
       : config.subject

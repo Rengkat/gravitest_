@@ -32,12 +32,12 @@ export default function ProfCard({
         </div>
       </div>
       <p className="text-[12px] text-gray-500 mb-3">{exam.description}</p>
-      <div className="flex gap-1.5">
+      <div className="flex flex-wrap gap-1.5">
         {exam.levels.map((l) => (
           <span
-            key={l}
+            key={l.id}
             className="text-[10px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 font-medium">
-            {l}
+            {l.label}
           </span>
         ))}
       </div>

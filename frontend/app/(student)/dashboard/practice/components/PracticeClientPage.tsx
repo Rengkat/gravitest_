@@ -5,7 +5,12 @@ import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import toast from "react-hot-toast";
 import { extractErrorMessage } from "@/lib/api/client";
-import { PROFESSIONAL_EXAMS, SECONDARY_EXAMS } from "@/lib/constants/practice";
+import {
+  PROFESSIONAL_EXAMS,
+  SECONDARY_EXAMS,
+  getProfessionalLevel,
+  levelHasLongForm,
+} from "@/lib/constants/practice";
 import { ExamCategory, PracticeConfig } from "@/types/practice";
 import {
   createPracticeSession,
@@ -34,16 +39,20 @@ export default function PracticePage() {
   const isJamb = config.examType === "JAMB";
   const canProceed =
     config.examType === "PROFESSIONAL"
-      ? !!config.professionalExam
+      ? !!config.professionalExam && !!config.professionalLevel && !!config.questionType
       : isJamb
         ? (config.subjects?.length ?? 0) >= 1
         : !!config.examType && !!config.subject;
 
-  const theoryAvailable = hasTheorySupport({
-    examType: config.examType,
-    subject: config.subject,
-    professionalExam: config.professionalExam,
-  });
+  const profLevel = getProfessionalLevel(config.professionalExam, config.professionalLevel);
+  const theoryAvailable =
+    config.examType === "PROFESSIONAL"
+      ? !!profLevel && levelHasLongForm(profLevel)
+      : hasTheorySupport({
+          examType: config.examType,
+          subject: config.subject,
+          professionalExam: config.professionalExam,
+        });
 
   const buildPlan = (): CbtPart[] => {
     if (config.questionType === "THEORY" || config.questionType === "PRACTICAL") return ["theory"];

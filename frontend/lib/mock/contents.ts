@@ -127,6 +127,13 @@ const PROFESSIONAL_EXAMS: ExamTarget[] = [
   "arcon",
   "mlscn",
   "pcn",
+  "cis",
+  "nls",
+  "mdcn",
+  "npmcn",
+  "wacs",
+  "wacp",
+  "coren",
 ];
 
 const EXAM_LABELS: Record<string, string> = {
@@ -148,6 +155,13 @@ const EXAM_LABELS: Record<string, string> = {
   arcon: "ARCON",
   mlscn: "MLSCN",
   pcn: "PCN",
+  cis: "CIS",
+  nls: "Law School",
+  mdcn: "MDCN",
+  npmcn: "NPMCN",
+  wacs: "WACS",
+  wacp: "WACP",
+  coren: "COREN",
   all: "All",
 };
 

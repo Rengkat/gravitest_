@@ -65,6 +65,7 @@ export default function StepOneExamCategory({
                   subject: undefined,
                   questionType: undefined,
                   professionalExam: undefined,
+                  professionalLevel: undefined,
                 })
               }
             />
@@ -79,7 +80,17 @@ export default function StepOneExamCategory({
               key={e.id}
               exam={e}
               selected={config.professionalExam === e.id}
-              onClick={() => onUpdateConfig({ examType: "PROFESSIONAL", candidateType: undefined, professionalExam: e.id })}
+              onClick={() =>
+                onUpdateConfig({
+                  examType: "PROFESSIONAL",
+                  candidateType: undefined,
+                  professionalExam: e.id,
+                  professionalLevel: undefined,
+                  questionType: undefined,
+                  subject: undefined,
+                  subjects: undefined,
+                })
+              }
             />
           ))}
         </div>

@@ -1,5 +1,11 @@
 import { ChevronLeft } from "lucide-react";
-import { SUBJECTS, TOPICS } from "@/lib/constants/practice";
+import {
+  SUBJECTS,
+  TOPICS,
+  PROFESSIONAL_EXAMS,
+  getProfessionalLevel,
+  levelQuestionTypes,
+} from "@/lib/constants/practice";
 import { PracticeConfig, CANDIDATE_TYPE_EXAMS } from "@/types/practice";
 import { CbtPart, SessionMode } from "@/lib/session/practiceSession";
 import SubjectSelector from "./SubjectSelector";
@@ -7,6 +13,7 @@ import SummaryPanel from "./SummaryPanel";
 import QuestionTypeSection from "./QuestionTypeSection";
 import CandidateTypeSection from "./CandidateTypeSection";
 import SessionModeSection from "./SessionModeSection";
+import ProfessionalLevelSection from "./ProfessionalLevelSection";
 import YearSection from "./YearSection";
 import McqSettingsSection from "./McqSettingsSection";
 import TopicFocusSection from "./TopicFocusSection";
@@ -45,6 +52,13 @@ export default function StepTwoConfig({
   onNext,
   onBack,
 }: StepTwoConfigProps) {
+  const isProfessional = config.examType === "PROFESSIONAL";
+  const profExam = isProfessional
+    ? PROFESSIONAL_EXAMS.find((e) => e.id === config.professionalExam)
+    : undefined;
+  const profLevel = getProfessionalLevel(config.professionalExam, config.professionalLevel);
+  const levelSubjects = profLevel?.subjectsKey ? SUBJECTS[profLevel.subjectsKey] : undefined;
+
   const availableTopics =
     !isJamb && config.subject && TOPICS[config.subject] ? TOPICS[config.subject] : [];
 
@@ -99,7 +113,52 @@ export default function StepTwoConfig({
     <>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-5">
-          {config.examType !== "PROFESSIONAL" && SUBJECTS[config.examType!] && (
+          {profExam && (
+            <ProfessionalLevelSection
+              examName={profExam.name}
+              levels={profExam.levels}
+              value={config.professionalLevel}
+              onChange={(level) => {
+                const types = levelQuestionTypes(level);
+                onUpdateConfig({
+                  professionalLevel: level.id,
+                  subject: undefined,
+                  // keep the current format if the new level allows it
+                  questionType:
+                    config.questionType && types.includes(config.questionType)
+                      ? config.questionType
+                      : types[0],
+                });
+                onChangeTopics([]);
+              }}
+            />
+          )}
+
+          {profLevel && levelSubjects && (
+            <SubjectSelector
+              examType={config.professionalExam!}
+              subjects={levelSubjects}
+              isJamb={false}
+              selected={config.subject ? [config.subject] : []}
+              onChange={(vals) => {
+                onUpdateConfig({ subject: vals[0], subjects: undefined });
+                onChangeTopics([]);
+              }}
+            />
+          )}
+
+          {profLevel && (
+            <QuestionTypeSection
+              questionType={config.questionType}
+              theoryAvailable={theoryAvailable}
+              allowedTypes={levelQuestionTypes(profLevel)}
+              startWith={startWith}
+              onChangeType={(id) => onUpdateConfig({ questionType: id })}
+              onChangeStartWith={onChangeStartWith}
+            />
+          )}
+
+          {!isProfessional && SUBJECTS[config.examType!] && (
             <SubjectSelector
               examType={config.examType!}
               subjects={SUBJECTS[config.examType!]}

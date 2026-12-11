@@ -107,7 +107,7 @@ export class ExamsService {
     const poolFilters = {
       examType: dto.examType,
       candidateType: dto.candidateType,
-      subjects: dto.subjects,
+      subjects: dto.subjects ?? [],
       year: dto.year,
       difficulty: dto.difficulty,
     };
@@ -179,7 +179,7 @@ export class ExamsService {
         studentProfileId: profile.id,
         examType: dto.examType ?? null,
         candidateType: dto.candidateType ?? null,
-        subjects: dto.subjects,
+        subjects: dto.subjects ?? [],
         topic: dto.topic ?? null,
         questionType: dto.questionType ?? QuestionType.MCQ,
         mode: dto.mode,

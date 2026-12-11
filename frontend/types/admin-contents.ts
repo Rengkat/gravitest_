@@ -39,7 +39,14 @@ export type ProfessionalExam =
   | "niqs"
   | "arcon"
   | "mlscn"
-  | "pcn";
+  | "pcn"
+  | "cis"
+  | "nls"
+  | "mdcn"
+  | "npmcn"
+  | "wacs"
+  | "wacp"
+  | "coren";
 
 export type ExamTarget = SecondaryExam | ProfessionalExam | "all";
 

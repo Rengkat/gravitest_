@@ -1,4 +1,9 @@
-import { PROFESSIONAL_EXAMS, SECONDARY_EXAMS, CANDIDATE_TYPE_OPTIONS } from "@/lib/constants/practice";
+import {
+  PROFESSIONAL_EXAMS,
+  SECONDARY_EXAMS,
+  CANDIDATE_TYPE_OPTIONS,
+  getProfessionalLevel,
+} from "@/lib/constants/practice";
 import { PracticeConfig, CANDIDATE_TYPE_EXAMS } from "@/types/practice";
 import { ArrowRight } from "lucide-react";
 import { DEFAULT_EXAM_MINUTES } from "@/lib/session/sessionSettings";
@@ -24,6 +29,16 @@ export default function SummaryPanel({
       label: "Exam",
       value: config.examType === "PROFESSIONAL" ? config.professionalExam : config.examType,
     },
+    ...(config.examType === "PROFESSIONAL" && config.professionalLevel
+      ? [
+          {
+            label: "Level",
+            value:
+              getProfessionalLevel(config.professionalExam, config.professionalLevel)?.label ??
+              config.professionalLevel,
+          },
+        ]
+      : []),
     { label: "Year", value: config.year || "Random" },
     ...(config.examType && CANDIDATE_TYPE_EXAMS.includes(config.examType)
       ? [
@@ -40,7 +55,7 @@ export default function SummaryPanel({
         ? config.subjects.length === 1
           ? config.subjects[0]
           : `${config.subjects.length} subjects`
-        : config.subject || "—",
+        : config.subject || (config.examType === "PROFESSIONAL" ? "All" : "—"),
     },
     { label: "Type", value: config.questionType || "MCQ" },
     {

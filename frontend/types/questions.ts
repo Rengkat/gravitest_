@@ -26,7 +26,14 @@ export type ExamType =
   | "arcon"
   | "mlscn"
   | "pcn"
-  | "common_entrance";
+  | "common_entrance"
+  | "cis"
+  | "nls"
+  | "mdcn"
+  | "npmcn"
+  | "wacs"
+  | "wacp"
+  | "coren";
 
 export type ExamCategoryId = "secondary" | "professional";
 

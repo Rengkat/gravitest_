@@ -11,6 +11,8 @@
 // to theory part, THEN complete" work without re-creating anything.
 
 import { PracticeConfig } from "@/types/practice";
+import { SUBJECTS, getProfessionalLevel } from "@/lib/constants/practice";
+import { SUBJECT_LABEL_TO_ENUM } from "@/utils/subjectMapping";
 import { resolveSessionSettings } from "./sessionSettings";
 import { deadlineFromRemaining } from "./examClock";
 import {
@@ -87,12 +89,20 @@ export function buildPoolFilters(config: PracticeConfig) {
 }
 
 function toBackendSubjects(config: PracticeConfig): string[] {
-  const subjects = config.subjects?.length
+  let labels = config.subjects?.length
     ? config.subjects
     : config.subject
       ? [config.subject]
       : [];
-  return subjects.map((s) => s.toLowerCase());
+  // Professional level with no single subject picked: draw from all of that
+  // level's subjects. Levels without a subject list send none, which the
+  // backend reads as "the whole exam's question bank".
+  if (!labels.length && config.examType === "PROFESSIONAL") {
+    const level = getProfessionalLevel(config.professionalExam, config.professionalLevel);
+    labels = (level?.subjectsKey && SUBJECTS[level.subjectsKey]) || [];
+  }
+  // Display labels → backend Subject enum values ("Use of English" → "english").
+  return labels.map((s) => SUBJECT_LABEL_TO_ENUM[s] ?? s.toLowerCase());
 }
 
 /**

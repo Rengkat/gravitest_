@@ -31,7 +31,14 @@ export type LeaderboardExamType =
   | "niqs"
   | "arcon"
   | "mlscn"
-  | "pcn";
+  | "pcn"
+  | "cis"
+  | "nls"
+  | "mdcn"
+  | "npmcn"
+  | "wacs"
+  | "wacp"
+  | "coren";
 
 export const EXAM_TYPE_LABELS: Record<LeaderboardExamType, string> = {
   jamb: "JAMB UTME",
@@ -54,6 +61,13 @@ export const EXAM_TYPE_LABELS: Record<LeaderboardExamType, string> = {
   arcon: "ARCON",
   mlscn: "MLSCN",
   pcn: "PCN",
+  cis: "CIS",
+  nls: "Law School",
+  mdcn: "MDCN",
+  npmcn: "NPMCN",
+  wacs: "WACS",
+  wacp: "WACP",
+  coren: "COREN",
 };
 
 export type LeaderboardScope = "general" | "category" | "exam_type";

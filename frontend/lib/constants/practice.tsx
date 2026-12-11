@@ -1,4 +1,4 @@
-import { QuestionType, CandidateType } from "@/types/practice";
+import { QuestionType, CandidateType, ProfessionalExam } from "@/types/practice";
 import { SUBJECT_LABEL_TO_ENUM } from "@/utils/subjectMapping";
 import {
   BarChart,
@@ -19,6 +19,13 @@ import {
   TestTube,
   TrendingUp,
   Users,
+  Scale,
+  HeartPulse,
+  Syringe,
+  Activity,
+  HardHat,
+  LineChart,
+  type LucideIcon,
 } from "lucide-react";
 
 // Labels/descriptions for the school (internal) vs private (external)
@@ -105,7 +112,29 @@ export const SECONDARY_EXAMS = [
   },
 ];
 
-export const PROFESSIONAL_EXAMS = [
+// A level/stage within a professional exam, and the question formats that
+// level is actually examined in. Only these formats are offered in the
+// practice wizard. `subjectsKey` (a key of SUBJECTS) narrows the question
+// pool to that level's subjects; without it the whole exam's bank is used.
+export type ProfessionalFormat = Exclude<QuestionType, "ALL">;
+export interface ProfessionalLevel {
+  id: string;
+  label: string;
+  formats: ProfessionalFormat[];
+  note: string;
+  subjectsKey?: string;
+}
+
+export const PROFESSIONAL_EXAMS: {
+  id: ProfessionalExam;
+  name: string;
+  icon: LucideIcon;
+  color: string;
+  bg: string;
+  description: string;
+  field: string;
+  levels: ProfessionalLevel[];
+}[] = [
   {
     id: "ICAN" as const,
     name: "ICAN",
@@ -113,8 +142,30 @@ export const PROFESSIONAL_EXAMS = [
     color: "#dc2626",
     bg: "from-red-500 to-rose-600",
     description: "Institute of Chartered Accountants of Nigeria",
-    levels: ["Foundation", "Skills", "Professional"],
     field: "Accounting & Finance",
+    levels: [
+      {
+        id: "FOUNDATION",
+        label: "Foundation",
+        formats: ["MCQ"],
+        note: "100% CBT: MCQs and short objective tasks",
+        subjectsKey: "ICAN_FOUNDATION",
+      },
+      {
+        id: "SKILLS",
+        label: "Skills",
+        formats: ["THEORY"],
+        note: "Written: long-form calculations, financial statements and case studies",
+        subjectsKey: "ICAN_SKILLS",
+      },
+      {
+        id: "PROFESSIONAL",
+        label: "Professional",
+        formats: ["THEORY"],
+        note: "Written: long-form calculations, financial statements and case studies",
+        subjectsKey: "ICAN_PROFESSIONAL",
+      },
+    ],
   },
   {
     id: "NMCN" as const,
@@ -123,8 +174,30 @@ export const PROFESSIONAL_EXAMS = [
     color: "#0284c7",
     bg: "from-sky-500 to-blue-600",
     description: "Nursing & Midwifery Council of Nigeria",
-    levels: ["Basic", "Post-Basic", "Advanced"],
     field: "Healthcare",
+    levels: [
+      {
+        id: "BASIC",
+        label: "Basic",
+        formats: ["MCQ", "THEORY"],
+        note: "Multiple-choice and written questions",
+        subjectsKey: "NMCN_BASIC",
+      },
+      {
+        id: "POST_BASIC",
+        label: "Post-Basic",
+        formats: ["MCQ", "THEORY"],
+        note: "Multiple-choice and written questions",
+        subjectsKey: "NMCN_POST_BASIC",
+      },
+      {
+        id: "ADVANCED",
+        label: "Advanced",
+        formats: ["MCQ", "THEORY"],
+        note: "Multiple-choice and written questions",
+        subjectsKey: "NMCN_ADVANCED",
+      },
+    ],
   },
   {
     id: "CIPM" as const,
@@ -133,8 +206,27 @@ export const PROFESSIONAL_EXAMS = [
     color: "#7c3aed",
     bg: "from-violet-500 to-purple-600",
     description: "Chartered Institute of Personnel Management",
-    levels: ["Associate", "Chartered", "Fellow"],
     field: "HR & Management",
+    levels: [
+      {
+        id: "FOUNDATION",
+        label: "Foundation",
+        formats: ["MCQ", "THEORY"],
+        note: "CBT: a mix of MCQs and short-answer questions",
+      },
+      {
+        id: "INTERMEDIATE",
+        label: "Intermediate",
+        formats: ["MCQ", "THEORY"],
+        note: "CBT: a mix of MCQs and short-answer questions",
+      },
+      {
+        id: "PROFESSIONAL",
+        label: "Professional",
+        formats: ["THEORY"],
+        note: "Written essays and HR case studies",
+      },
+    ],
   },
   {
     id: "NIM" as const,
@@ -143,8 +235,30 @@ export const PROFESSIONAL_EXAMS = [
     color: "#d97706",
     bg: "from-amber-500 to-yellow-500",
     description: "Nigerian Institute of Management",
-    levels: ["Diploma", "Graduate", "Fellow"],
     field: "Management",
+    levels: [
+      {
+        id: "DIPLOMA",
+        label: "Diploma",
+        formats: ["MCQ", "THEORY"],
+        note: "Multiple-choice and written questions",
+        subjectsKey: "NIM_DIPLOMA",
+      },
+      {
+        id: "GRADUATE",
+        label: "Graduate",
+        formats: ["MCQ", "THEORY"],
+        note: "Multiple-choice and written questions",
+        subjectsKey: "NIM_GRADUATE",
+      },
+      {
+        id: "FELLOW",
+        label: "Fellow",
+        formats: ["MCQ", "THEORY"],
+        note: "Multiple-choice and written questions",
+        subjectsKey: "NIM_FELLOW",
+      },
+    ],
   },
   {
     id: "NIESV" as const,
@@ -153,8 +267,27 @@ export const PROFESSIONAL_EXAMS = [
     color: "#059669",
     bg: "from-emerald-500 to-green-600",
     description: "Nigerian Institution of Estate Surveyors & Valuers",
-    levels: ["Probationer", "Graduate", "Corporate"],
     field: "Real Estate",
+    levels: [
+      {
+        id: "PROBATIONER",
+        label: "Probationer",
+        formats: ["MCQ", "THEORY"],
+        note: "Multiple-choice and written questions",
+      },
+      {
+        id: "GRADUATE",
+        label: "Graduate",
+        formats: ["MCQ", "THEORY"],
+        note: "Multiple-choice and written questions",
+      },
+      {
+        id: "CORPORATE",
+        label: "Corporate",
+        formats: ["MCQ", "THEORY"],
+        note: "Multiple-choice and written questions",
+      },
+    ],
   },
   {
     id: "CIBN" as const,
@@ -163,8 +296,183 @@ export const PROFESSIONAL_EXAMS = [
     color: "#1d4ed8",
     bg: "from-blue-600 to-indigo-600",
     description: "Chartered Institute of Bankers of Nigeria",
-    levels: ["Diploma", "AIB", "ACIB"],
     field: "Banking & Finance",
+    levels: [
+      {
+        id: "DIPLOMA",
+        label: "Diploma",
+        formats: ["MCQ"],
+        note: "Heavy MCQ and objective CBT sections",
+      },
+      {
+        id: "INTERMEDIATE",
+        label: "Intermediate",
+        formats: ["MCQ"],
+        note: "Heavy MCQ and objective CBT sections",
+      },
+      {
+        id: "CHARTERED",
+        label: "Chartered",
+        formats: ["THEORY"],
+        note: "Written essays and banking case studies",
+      },
+    ],
+  },
+  {
+    id: "CIS" as const,
+    name: "CIS",
+    icon: LineChart,
+    color: "#0f766e",
+    bg: "from-teal-700 to-cyan-700",
+    description: "Chartered Institute of Stockbrokers",
+    field: "Stockbroking",
+    levels: [
+      {
+        id: "DIPLOMA",
+        label: "Diploma",
+        formats: ["MCQ"],
+        note: "CBT: MCQs and short calculations",
+      },
+      {
+        id: "PROFESSIONAL",
+        label: "Professional",
+        formats: ["THEORY"],
+        note: "Written essays, valuation calculations and case analysis",
+      },
+    ],
+  },
+  {
+    id: "NLS" as const,
+    name: "Law School",
+    icon: Scale,
+    color: "#7c2d12",
+    bg: "from-orange-800 to-amber-700",
+    description: "Nigerian Law School (Bar Finals)",
+    field: "Law",
+    levels: [
+      {
+        id: "PAPER_1",
+        label: "Paper 1",
+        formats: ["MCQ"],
+        note: "100 MCQs: 20 from each of the 5 core courses",
+      },
+      {
+        id: "PAPER_2",
+        label: "Paper 2",
+        formats: ["THEORY"],
+        note: "Written essays, legal drafting and scenario analysis",
+      },
+    ],
+  },
+  {
+    id: "MDCN" as const,
+    name: "MDCN",
+    icon: Stethoscope,
+    color: "#2563eb",
+    bg: "from-blue-600 to-sky-500",
+    description: "Medical and Dental Council of Nigeria",
+    field: "Medicine (Assessment)",
+    levels: [
+      {
+        id: "PART_1",
+        label: "Part 1",
+        formats: ["MCQ"],
+        note: "100% CBT: MCQs and image-based clinical spotters",
+      },
+      {
+        id: "PART_2",
+        label: "Part 2",
+        formats: ["PRACTICAL"],
+        note: "Practical OSCE: clinical stations with examiners and patients",
+      },
+    ],
+  },
+  {
+    id: "NPMCN" as const,
+    name: "NPMCN",
+    icon: HeartPulse,
+    color: "#dc2626",
+    bg: "from-red-600 to-rose-500",
+    description: "National Postgraduate Medical College of Nigeria",
+    field: "Medical Fellowship",
+    levels: [
+      {
+        id: "PRIMARY",
+        label: "Primary",
+        formats: ["MCQ"],
+        note: "100% CBT: multiple-choice questions",
+      },
+      {
+        id: "PART_1",
+        label: "Part I",
+        formats: ["MCQ", "THEORY"],
+        note: "A heavy MCQ paper plus written essays and short-answer questions",
+      },
+      {
+        id: "PART_2",
+        label: "Part II",
+        formats: ["THEORY", "PRACTICAL"],
+        note: "Written essays, short-answer questions, clinicals and dissertation defence",
+      },
+    ],
+  },
+  {
+    id: "WACS" as const,
+    name: "WACS",
+    icon: Syringe,
+    color: "#4338ca",
+    bg: "from-indigo-700 to-blue-600",
+    description: "West African College of Surgeons",
+    field: "Medical Fellowship",
+    levels: [
+      {
+        id: "PRIMARY",
+        label: "Primary",
+        formats: ["MCQ"],
+        note: "100% CBT: multiple-choice questions",
+      },
+      {
+        id: "PART_1",
+        label: "Part I",
+        formats: ["MCQ", "THEORY"],
+        note: "A heavy MCQ paper plus written essays and short-answer questions",
+      },
+      {
+        id: "PART_2",
+        label: "Part II",
+        formats: ["THEORY", "PRACTICAL"],
+        note: "Written essays, short-answer questions, clinicals and dissertation defence",
+      },
+    ],
+  },
+  {
+    id: "WACP" as const,
+    name: "WACP",
+    icon: Activity,
+    color: "#0e7490",
+    bg: "from-cyan-700 to-teal-600",
+    description: "West African College of Physicians",
+    field: "Medical Fellowship",
+    levels: [
+      {
+        id: "PRIMARY",
+        label: "Primary",
+        formats: ["MCQ"],
+        note: "100% CBT: multiple-choice questions",
+      },
+      {
+        id: "PART_1",
+        label: "Part I",
+        formats: ["MCQ", "THEORY"],
+        note: "A heavy MCQ paper plus written essays and short-answer questions",
+      },
+      {
+        id: "PART_2",
+        label: "Part II",
+        formats: ["THEORY", "PRACTICAL"],
+        note: "Written essays, short-answer questions, clinicals and dissertation defence",
+      },
+    ],
   },
   {
     id: "NSE" as const,
@@ -173,8 +481,38 @@ export const PROFESSIONAL_EXAMS = [
     color: "#be185d",
     bg: "from-pink-600 to-rose-600",
     description: "Nigerian Society of Engineers",
-    levels: ["Graduate", "Member", "Fellow"],
     field: "Engineering",
+    levels: [
+      {
+        id: "PART_1",
+        label: "Part 1",
+        formats: ["MCQ"],
+        note: "Objective CBT screening on engineering fundamentals",
+      },
+      {
+        id: "PART_2",
+        label: "Part 2",
+        formats: ["THEORY"],
+        note: "Technical project report, essay writing and oral interview",
+      },
+    ],
+  },
+  {
+    id: "COREN" as const,
+    name: "COREN",
+    icon: HardHat,
+    color: "#a16207",
+    bg: "from-yellow-700 to-orange-600",
+    description: "Council for the Regulation of Engineering in Nigeria",
+    field: "Engineering",
+    levels: [
+      {
+        id: "REGISTRATION",
+        label: "Registration",
+        formats: ["THEORY"],
+        note: "Technical project report, essay writing and oral interview",
+      },
+    ],
   },
   {
     id: "ICEN" as const,
@@ -183,8 +521,27 @@ export const PROFESSIONAL_EXAMS = [
     color: "#0891b2",
     bg: "from-cyan-600 to-sky-600",
     description: "Institute of Chartered Economists of Nigeria",
-    levels: ["Associate", "Chartered", "Fellow"],
     field: "Economics",
+    levels: [
+      {
+        id: "ASSOCIATE",
+        label: "Associate",
+        formats: ["MCQ", "THEORY"],
+        note: "Multiple-choice and written questions",
+      },
+      {
+        id: "CHARTERED",
+        label: "Chartered",
+        formats: ["MCQ", "THEORY"],
+        note: "Multiple-choice and written questions",
+      },
+      {
+        id: "FELLOW",
+        label: "Fellow",
+        formats: ["MCQ", "THEORY"],
+        note: "Multiple-choice and written questions",
+      },
+    ],
   },
   {
     id: "NIQS" as const,
@@ -193,8 +550,27 @@ export const PROFESSIONAL_EXAMS = [
     color: "#65a30d",
     bg: "from-lime-600 to-green-600",
     description: "Nigerian Institute of Quantity Surveyors",
-    levels: ["Probationer", "Graduate", "Corporate"],
     field: "Quantity Surveying",
+    levels: [
+      {
+        id: "PROBATIONER",
+        label: "Probationer",
+        formats: ["MCQ", "THEORY"],
+        note: "Multiple-choice and written questions",
+      },
+      {
+        id: "GRADUATE",
+        label: "Graduate",
+        formats: ["MCQ", "THEORY"],
+        note: "Multiple-choice and written questions",
+      },
+      {
+        id: "CORPORATE",
+        label: "Corporate",
+        formats: ["MCQ", "THEORY"],
+        note: "Multiple-choice and written questions",
+      },
+    ],
   },
   {
     id: "ARCON" as const,
@@ -203,8 +579,27 @@ export const PROFESSIONAL_EXAMS = [
     color: "#9333ea",
     bg: "from-purple-600 to-fuchsia-600",
     description: "Architects Registration Council of Nigeria",
-    levels: ["Part I", "Part II", "Professional Practice"],
     field: "Architecture",
+    levels: [
+      {
+        id: "PART_1",
+        label: "Part I",
+        formats: ["MCQ", "THEORY"],
+        note: "Multiple-choice and written questions",
+      },
+      {
+        id: "PART_2",
+        label: "Part II",
+        formats: ["MCQ", "THEORY"],
+        note: "Multiple-choice and written questions",
+      },
+      {
+        id: "PROFESSIONAL_PRACTICE",
+        label: "Professional Practice",
+        formats: ["THEORY"],
+        note: "Written papers: essays, case studies and calculations",
+      },
+    ],
   },
   {
     id: "MLSCN" as const,
@@ -213,8 +608,27 @@ export const PROFESSIONAL_EXAMS = [
     color: "#0d9488",
     bg: "from-teal-600 to-emerald-600",
     description: "Medical Laboratory Science Council of Nigeria",
-    levels: ["Assistant", "Technician", "Scientist"],
     field: "Medical Lab Science",
+    levels: [
+      {
+        id: "ASSISTANT",
+        label: "Assistant",
+        formats: ["MCQ", "THEORY"],
+        note: "Multiple-choice and written questions",
+      },
+      {
+        id: "TECHNICIAN",
+        label: "Technician",
+        formats: ["MCQ", "THEORY"],
+        note: "Multiple-choice and written questions",
+      },
+      {
+        id: "SCIENTIST",
+        label: "Scientist",
+        formats: ["MCQ", "THEORY"],
+        note: "Multiple-choice and written questions",
+      },
+    ],
   },
   {
     id: "PCN" as const,
@@ -223,8 +637,27 @@ export const PROFESSIONAL_EXAMS = [
     color: "#e11d48",
     bg: "from-rose-600 to-red-600",
     description: "Pharmacists Council of Nigeria",
-    levels: ["Pre-Registration", "Internship", "Licensure"],
     field: "Pharmacy",
+    levels: [
+      {
+        id: "PRE_REGISTRATION",
+        label: "Pre-Registration",
+        formats: ["MCQ", "THEORY"],
+        note: "Multiple-choice and written questions",
+      },
+      {
+        id: "INTERNSHIP",
+        label: "Internship",
+        formats: ["MCQ", "THEORY"],
+        note: "Multiple-choice and written questions",
+      },
+      {
+        id: "LICENSURE",
+        label: "Licensure",
+        formats: ["MCQ", "THEORY"],
+        note: "Multiple-choice and written questions",
+      },
+    ],
   },
 ];
 
@@ -446,6 +879,24 @@ export const SUBJECTS: Record<string, string[]> = {
     "Real Estate Finance and Investment",
   ]),
 };
+
+export function getProfessionalLevel(
+  examId?: ProfessionalExam,
+  levelId?: string,
+): ProfessionalLevel | undefined {
+  return PROFESSIONAL_EXAMS.find((e) => e.id === examId)?.levels.find((l) => l.id === levelId);
+}
+
+/** The Question Type options a level allows: its own formats, plus "Mixed" when it has both MCQ and theory. */
+export function levelQuestionTypes(level: ProfessionalLevel): QuestionType[] {
+  const types: QuestionType[] = [...level.formats];
+  if (level.formats.includes("MCQ") && level.formats.includes("THEORY")) types.push("ALL");
+  return types;
+}
+
+export function levelHasLongForm(level: ProfessionalLevel): boolean {
+  return level.formats.includes("THEORY") || level.formats.includes("PRACTICAL");
+}
 
 export const TOPICS: Record<string, string[]> = {
   Mathematics: ["Algebra", "Calculus", "Trigonometry", "Statistics", "Geometry", "Number Theory"],

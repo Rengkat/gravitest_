@@ -5,6 +5,9 @@ import { CbtPart } from "@/lib/session/practiceSession";
 interface QuestionTypeSectionProps {
   questionType?: QuestionType;
   theoryAvailable: boolean;
+  // When set, only these options are shown (professional levels examine
+  // in specific formats only, e.g. ICAN Foundation is MCQ-only).
+  allowedTypes?: QuestionType[];
   startWith: CbtPart;
   onChangeType: (id: QuestionType) => void;
   onChangeStartWith: (id: CbtPart) => void;
@@ -60,6 +63,7 @@ const START_WITH_OPTIONS: { id: CbtPart; label: string; icon: typeof CircleDot }
 export default function QuestionTypeSection({
   questionType,
   theoryAvailable,
+  allowedTypes,
   startWith,
   onChangeType,
   onChangeStartWith,
@@ -77,7 +81,7 @@ export default function QuestionTypeSection({
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {QUESTION_TYPES.map((qt) => {
+        {QUESTION_TYPES.filter((qt) => !allowedTypes || allowedTypes.includes(qt.id)).map((qt) => {
           const Icon = qt.icon;
           const active = questionType === qt.id;
           const needsTheory = qt.id === "THEORY" || qt.id === "PRACTICAL" || qt.id === "ALL";
@@ -104,7 +108,7 @@ export default function QuestionTypeSection({
         })}
       </div>
 
-      {!theoryAvailable && (
+      {!theoryAvailable && !allowedTypes && (
         <p className="text-[11px] text-amber-600 mt-4 flex items-center gap-1.5">
           <PenLine size={12} />
           This subject only has multiple-choice questions in our bank right now.

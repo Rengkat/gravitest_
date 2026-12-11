@@ -26,6 +26,11 @@ import {
   ListChecks,
   SplitSquareHorizontal,
   FileQuestion,
+  Scale,
+  HeartPulse,
+  Syringe,
+  Activity,
+  HardHat,
 } from "lucide-react";
 import {
   ExamType,
@@ -186,6 +191,13 @@ export const EXAM_CONFIG: Record<ExamType, { icon: any; color: string; bg: strin
       bg: "from-indigo-500 to-violet-600",
       ring: "ring-indigo-400/30",
     },
+    cis: { icon: BarChart, color: "#0f766e", bg: "from-teal-700 to-cyan-700", ring: "ring-teal-400/30" },
+    nls: { icon: Scale, color: "#7c2d12", bg: "from-orange-800 to-amber-700", ring: "ring-orange-400/30" },
+    mdcn: { icon: Stethoscope, color: "#2563eb", bg: "from-blue-600 to-sky-500", ring: "ring-blue-400/30" },
+    npmcn: { icon: HeartPulse, color: "#dc2626", bg: "from-red-600 to-rose-500", ring: "ring-red-400/30" },
+    wacs: { icon: Syringe, color: "#4338ca", bg: "from-indigo-700 to-blue-600", ring: "ring-indigo-400/30" },
+    wacp: { icon: Activity, color: "#0e7490", bg: "from-cyan-700 to-teal-600", ring: "ring-cyan-400/30" },
+    coren: { icon: HardHat, color: "#a16207", bg: "from-yellow-700 to-orange-600", ring: "ring-yellow-400/30" },
   };
 
 export const EXAM_LABELS: Record<ExamType, { name: string; fullName: string }> = {
@@ -209,6 +221,13 @@ export const EXAM_LABELS: Record<ExamType, { name: string; fullName: string }> =
   mlscn: { name: "MLSCN", fullName: "Medical Laboratory Science Council of Nigeria" },
   pcn: { name: "PCN", fullName: "Pharmacists Council of Nigeria" },
   common_entrance: { name: "Common Entrance", fullName: "National Common Entrance Examination" },
+  cis: { name: "CIS", fullName: "Chartered Institute of Stockbrokers" },
+  nls: { name: "Law School", fullName: "Nigerian Law School (Bar Finals)" },
+  mdcn: { name: "MDCN", fullName: "Medical and Dental Council of Nigeria" },
+  npmcn: { name: "NPMCN", fullName: "National Postgraduate Medical College of Nigeria" },
+  wacs: { name: "WACS", fullName: "West African College of Surgeons" },
+  wacp: { name: "WACP", fullName: "West African College of Physicians" },
+  coren: { name: "COREN", fullName: "Council for the Regulation of Engineering in Nigeria" },
 };
 
 // Only JAMB is genuinely MCQ-only in practice — everything else can have
@@ -238,6 +257,13 @@ export const PROFESSIONAL_EXAM_TYPES: ExamType[] = [
   "arcon",
   "mlscn",
   "pcn",
+  "cis",
+  "nls",
+  "mdcn",
+  "npmcn",
+  "wacs",
+  "wacp",
+  "coren",
 ];
 
 // ── Question type configs ─────────────────────────────────────────────────

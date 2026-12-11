@@ -24,7 +24,8 @@ export function useAvailableQuestionCount(
   const key = JSON.stringify({ ...filters, questionType, enabled });
 
   useEffect(() => {
-    if (!enabled || !filters.subjects.length) {
+    // No subjects is valid for a professional exam (= its whole bank)
+    if (!enabled || (!filters.subjects.length && !filters.examType)) {
       setState({ count: null, loading: false });
       return;
     }

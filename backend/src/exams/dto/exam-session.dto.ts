@@ -34,6 +34,11 @@ export class StartExamSessionDto {
   @IsEnum(CandidateType)
   candidateType?: CandidateType;
 
+  // Required for custom/topic practice. With an examType it may be empty:
+  // that means "the whole exam's question bank" (professional exams are
+  // practised by level, not by picking a subject).
+  @Transform(({ value }) => value ?? [])
+  @ValidateIf((o: StartExamSessionDto) => !o.examType || (o.subjects?.length ?? 0) > 0)
   @IsArray()
   @ArrayMinSize(1)
   @IsEnum(Subject, { each: true })

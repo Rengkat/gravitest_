@@ -294,6 +294,13 @@ export enum ExamType {
   MLSCN = "mlscn",
   PCN = "pcn",
   COMMON_ENTRANCE = "common_entrance",
+  CIS = "cis",
+  NLS = "nls",
+  MDCN = "mdcn",
+  NPMCN = "npmcn",
+  WACS = "wacs",
+  WACP = "wacp",
+  COREN = "coren",
 }
 
 // School (internal) vs private (external) candidate — only meaningful for

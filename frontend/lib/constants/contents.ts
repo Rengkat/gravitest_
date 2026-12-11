@@ -165,6 +165,13 @@ export const PROFESSIONAL_EXAMS: Record<string, { label: string; color: string }
   arcon: { label: "ARCON", color: "#9333ea" },
   mlscn: { label: "MLSCN", color: "#0d9488" },
   pcn: { label: "PCN", color: "#e11d48" },
+  cis: { label: "CIS", color: "#0f766e" },
+  nls: { label: "Law School", color: "#7c2d12" },
+  mdcn: { label: "MDCN", color: "#2563eb" },
+  npmcn: { label: "NPMCN", color: "#dc2626" },
+  wacs: { label: "WACS", color: "#4338ca" },
+  wacp: { label: "WACP", color: "#0e7490" },
+  coren: { label: "COREN", color: "#a16207" },
 };
 
 export const ALL_EXAMS = { ...SECONDARY_EXAMS, ...PROFESSIONAL_EXAMS };

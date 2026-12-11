@@ -41,6 +41,13 @@ export const EXAM_GROUPS: ExamGroup[] = [
       { value: "arcon", label: "ARCON" },
       { value: "mlscn", label: "MLSCN" },
       { value: "pcn", label: "PCN" },
+      { value: "cis", label: "CIS" },
+      { value: "nls", label: "Law School" },
+      { value: "mdcn", label: "MDCN" },
+      { value: "npmcn", label: "NPMCN" },
+      { value: "wacs", label: "WACS" },
+      { value: "wacp", label: "WACP" },
+      { value: "coren", label: "COREN" },
     ],
   },
 ];
