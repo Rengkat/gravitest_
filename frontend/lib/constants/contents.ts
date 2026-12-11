@@ -158,6 +158,13 @@ export const PROFESSIONAL_EXAMS: Record<string, { label: string; color: string }
   cipm: { label: "CIPM", color: "#7c3aed" },
   nim: { label: "NIM", color: "#d97706" },
   niesv: { label: "NIESV", color: "#059669" },
+  cibn: { label: "CIBN", color: "#1d4ed8" },
+  nse: { label: "NSE", color: "#be185d" },
+  icen: { label: "ICEN", color: "#0891b2" },
+  niqs: { label: "NIQS", color: "#65a30d" },
+  arcon: { label: "ARCON", color: "#9333ea" },
+  mlscn: { label: "MLSCN", color: "#0d9488" },
+  pcn: { label: "PCN", color: "#e11d48" },
 };
 
 export const ALL_EXAMS = { ...SECONDARY_EXAMS, ...PROFESSIONAL_EXAMS };

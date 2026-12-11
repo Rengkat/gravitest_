@@ -24,9 +24,29 @@ const EXAM_LABELS: Record<string, string> = {
   cipm: "CIPM",
   nim: "NIM",
   niesv: "NIESV",
+  cibn: "CIBN",
+  nse: "NSE",
+  icen: "ICEN",
+  niqs: "NIQS",
+  arcon: "ARCON",
+  mlscn: "MLSCN",
+  pcn: "PCN",
 };
 
-const PROFESSIONAL_EXAMS = new Set(["ican", "nmcn", "cipm", "nim", "niesv"]);
+const PROFESSIONAL_EXAMS = new Set([
+  "ican",
+  "nmcn",
+  "cipm",
+  "nim",
+  "niesv",
+  "cibn",
+  "nse",
+  "icen",
+  "niqs",
+  "arcon",
+  "mlscn",
+  "pcn",
+]);
 
 /**
  * Adapts a real backend LibraryContent record into the richer ContentItem

@@ -8,7 +8,19 @@ export type ExamType =
   | "JUNIOR_NECO"
   | "PROFESSIONAL";
 export type QuestionType = "MCQ" | "THEORY" | "PRACTICAL" | "ALL";
-export type ProfessionalExam = "ICAN" | "NMCN" | "CIPM" | "NIM" | "NIESV";
+export type ProfessionalExam =
+  | "ICAN"
+  | "NMCN"
+  | "CIPM"
+  | "NIM"
+  | "NIESV"
+  | "CIBN"
+  | "NSE"
+  | "ICEN"
+  | "NIQS"
+  | "ARCON"
+  | "MLSCN"
+  | "PCN";
 
 // School (internal) vs private (external) candidate — only WAEC, NECO,
 // NABTEB, BECE and Junior NECO actually register candidates this way.

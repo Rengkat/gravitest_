@@ -27,7 +27,19 @@ export type ViewMode = "grid" | "list" | "analytics";
 export type SecondaryExam = "jamb" | "waec" | "neco" | "nabteb" | "bece" | "junior_neco";
 
 /** Professional exams */
-export type ProfessionalExam = "ican" | "nmcn" | "cipm" | "nim" | "niesv";
+export type ProfessionalExam =
+  | "ican"
+  | "nmcn"
+  | "cipm"
+  | "nim"
+  | "niesv"
+  | "cibn"
+  | "nse"
+  | "icen"
+  | "niqs"
+  | "arcon"
+  | "mlscn"
+  | "pcn";
 
 export type ExamTarget = SecondaryExam | ProfessionalExam | "all";
 

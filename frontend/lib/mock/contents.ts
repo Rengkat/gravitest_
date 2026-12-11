@@ -114,7 +114,20 @@ const PROFESSIONAL_SUBJECTS: SubjectCategory[] = [
 ];
 
 const SECONDARY_EXAMS: ExamTarget[] = ["jamb", "waec", "neco", "nabteb", "bece", "junior_neco"];
-const PROFESSIONAL_EXAMS: ExamTarget[] = ["ican", "nmcn", "cipm", "nim", "niesv"];
+const PROFESSIONAL_EXAMS: ExamTarget[] = [
+  "ican",
+  "nmcn",
+  "cipm",
+  "nim",
+  "niesv",
+  "cibn",
+  "nse",
+  "icen",
+  "niqs",
+  "arcon",
+  "mlscn",
+  "pcn",
+];
 
 const EXAM_LABELS: Record<string, string> = {
   jamb: "JAMB",
@@ -128,6 +141,13 @@ const EXAM_LABELS: Record<string, string> = {
   cipm: "CIPM",
   nim: "NIM",
   niesv: "NIESV",
+  cibn: "CIBN",
+  nse: "NSE",
+  icen: "ICEN",
+  niqs: "NIQS",
+  arcon: "ARCON",
+  mlscn: "MLSCN",
+  pcn: "PCN",
   all: "All",
 };
 

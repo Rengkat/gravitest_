@@ -13,7 +13,14 @@ const CONTENT_TYPE_MAP: Record<LibraryContentDto["contentType"], ContentType> = 
 };
 
 const KNOWN_SUBJECTS = new Set<Subject>([
-  "mathematics", "english", "physics", "chemistry", "biology", "economics", "government", "literature",
+  "mathematics",
+  "english",
+  "physics",
+  "chemistry",
+  "biology",
+  "economics",
+  "government",
+  "literature",
 ]);
 
 function mapSubject(subject: string | null): Subject {
@@ -25,7 +32,21 @@ function mapExamType(examTypes: string[]): ExamType {
   const known: ExamType[] = ["jamb", "waec", "neco", "nabteb"];
   const match = examTypes.find((e) => known.includes(e as ExamType));
   if (match) return match as ExamType;
-  if (examTypes.some((e) => ["ican", "nmcn", "cipm", "nim", "niesv"].includes(e))) return "professional";
+  const professional = [
+    "ican",
+    "nmcn",
+    "cipm",
+    "nim",
+    "niesv",
+    "cibn",
+    "nse",
+    "icen",
+    "niqs",
+    "arcon",
+    "mlscn",
+    "pcn",
+  ];
+  if (examTypes.some((e) => professional.includes(e))) return "professional";
   return "all";
 }
 
@@ -58,7 +79,8 @@ export function mapLibraryContentToLibraryItem(dto: LibraryContentDto): LibraryI
     // Locked = this student can't open it yet. Older servers don't send hasAccess,
     // in which case every non-free item stays locked (the previous behaviour).
     isLocked: dto.hasAccess === undefined ? !dto.isFree : !dto.hasAccess,
-    accessModel: dto.accessModel ?? (dto.isFree ? "free" : dto.requiredTier ? "subscription" : "purchase"),
+    accessModel:
+      dto.accessModel ?? (dto.isFree ? "free" : dto.requiredTier ? "subscription" : "purchase"),
     price: dto.priceKobo ? dto.priceKobo / 100 : undefined,
     isNew: isWithinDays(dto.createdAt, 14),
     isTrending: false,
