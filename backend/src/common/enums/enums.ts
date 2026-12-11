@@ -181,6 +181,13 @@ export enum ExamType {
   MLSCN = 'mlscn',
   PCN = 'pcn',
   COMMON_ENTRANCE = 'common_entrance',
+  CIS = 'cis',
+  NLS = 'nls',
+  MDCN = 'mdcn',
+  NPMCN = 'npmcn',
+  WACS = 'wacs',
+  WACP = 'wacp',
+  COREN = 'coren',
 }
 
 export enum ExamMode {
@@ -599,6 +606,38 @@ export enum Subject {
   COMPANY_LAW = 'company_law',
   CORPORATE_LAW = 'corporate_law',
   EVIDENCE_LAW = 'evidence_law',
+
+  // ── Professional Exams: CIBN (banking) ──
+  BANKING_OPERATIONS = 'banking_operations',
+  CREDIT_MANAGEMENT = 'credit_management',
+  TREASURY_AND_FINANCIAL_MARKETS = 'treasury_and_financial_markets',
+  BANKING_LAW_AND_REGULATION = 'banking_law_and_regulation',
+  BANK_RISK_MANAGEMENT = 'bank_risk_management',
+
+  // ── Professional Exams: CIS (stockbroking) ──
+  CAPITAL_MARKET_OPERATIONS = 'capital_market_operations',
+  PORTFOLIO_MANAGEMENT = 'portfolio_management',
+  SECURITIES_REGULATION = 'securities_regulation',
+  INVESTMENT_ANALYSIS = 'investment_analysis',
+
+  // ── Professional Exams: Nigerian Law School (Bar Finals) ──
+  CIVIL_LITIGATION = 'civil_litigation',
+  CRIMINAL_LITIGATION = 'criminal_litigation',
+  CORPORATE_LAW_PRACTICE = 'corporate_law_practice',
+  PROPERTY_LAW_PRACTICE = 'property_law_practice',
+  LEGAL_ETHICS_AND_SKILLS = 'legal_ethics_and_skills',
+
+  // ── Professional Exams: MDCN & medical fellowships (NPMCN / WACS / WACP) ──
+  INTERNAL_MEDICINE = 'internal_medicine',
+  GENERAL_SURGERY = 'general_surgery',
+  OBSTETRICS_AND_GYNAECOLOGY = 'obstetrics_and_gynaecology',
+  PAEDIATRICS = 'paediatrics',
+  PSYCHIATRY = 'psychiatry',
+  COMMUNITY_MEDICINE = 'community_medicine',
+
+  // ── Professional Exams: COREN (engineering registration) ──
+  ENGINEERING_ETHICS_AND_PRACTICE = 'engineering_ethics_and_practice',
+  ENGINEERING_MANAGEMENT = 'engineering_management',
 
   // ── Advanced & Specialized ──
   STATISTICS = 'statistics',

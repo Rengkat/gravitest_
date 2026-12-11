@@ -1,8 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { getMyStreak } from "@/lib/api/students";
+import { getMyStreak, type StreakInfo } from "@/lib/api/students";
 
 export function useMyStreak() {
-  return useQuery({ queryKey: ["streak"], queryFn: getMyStreak, staleTime: 30_000 });
+  // Explicit generic so `data` is StreakInfo | undefined even if the API helper's type is widened elsewhere.
+  return useQuery<StreakInfo>({
+    queryKey: ["streak"],
+    queryFn: async () => (await getMyStreak()) as StreakInfo,
+    staleTime: 30_000,
+  });
 }

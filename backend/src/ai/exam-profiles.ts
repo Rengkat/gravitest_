@@ -182,6 +182,67 @@ const PROFESSIONAL_BODIES: Partial<
     full: 'Pharmacists Council of Nigeria',
     domain: 'pharmacy practice',
   },
+  [ExamType.CIS]: {
+    name: 'CIS',
+    full: 'Chartered Institute of Stockbrokers',
+    domain: 'stockbroking, capital markets, securities trading and portfolio management',
+    extra:
+      'Ground answers in how the Nigerian capital market works (the Nigerian Exchange, the SEC and the ' +
+      'securities laws and rules that govern dealers and issuers). Show workings for yield, return and ' +
+      'valuation calculations.',
+  },
+  [ExamType.NLS]: {
+    name: 'Nigerian Law School Bar Finals',
+    full: 'Nigerian Law School (Bar Final examinations)',
+    domain:
+      'legal practice: civil and criminal litigation, corporate and property law practice, and professional ethics',
+    extra:
+      'Bar Finals test practice and procedure, not just doctrine: cite the governing statute, rule of court ' +
+      'or rule of professional conduct, give the procedural steps in order, and apply them to the facts. ' +
+      'For theory answers use the usual issue, rule, application, conclusion structure.',
+  },
+  [ExamType.MDCN]: {
+    name: 'MDCN',
+    full: 'Medical and Dental Council of Nigeria',
+    domain: 'clinical medicine, basic medical sciences and the licensing assessment for doctors',
+    extra:
+      'Answer as a clinician would: give the most likely diagnosis first, then the investigation and ' +
+      'management in a safe order. For single-best-answer questions say why each distractor is wrong.',
+  },
+  [ExamType.NPMCN]: {
+    name: 'NPMCN',
+    full: 'National Postgraduate Medical College of Nigeria',
+    domain: 'postgraduate medical specialty training (fellowship Part 1 basic sciences and Part 2 clinical)',
+    extra:
+      'Candidates are doctors preparing for fellowship exams: go to specialist depth, cite guideline-level ' +
+      'reasoning, and for clinical cases structure the answer as history, examination, investigation, ' +
+      'diagnosis and management. Fellowship questions are mostly recalled by candidates rather than ' +
+      'officially published, so treat the question as given and do not claim it is an official past question.',
+  },
+  [ExamType.WACS]: {
+    name: 'WACS',
+    full: 'West African College of Surgeons',
+    domain: 'surgical specialty training and fellowship examinations',
+    extra:
+      'Go to specialist depth in surgical anatomy, pathophysiology, operative management and ' +
+      'perioperative care, and structure clinical answers the way a fellowship viva would.',
+  },
+  [ExamType.WACP]: {
+    name: 'WACP',
+    full: 'West African College of Physicians',
+    domain: 'internal medicine, paediatrics, psychiatry, community health and related fellowship examinations',
+    extra:
+      'Go to specialist depth, reason from presentation to diagnosis to evidence-based management, and ' +
+      'structure clinical answers the way a fellowship viva would.',
+  },
+  [ExamType.COREN]: {
+    name: 'COREN',
+    full: 'Council for the Regulation of Engineering in Nigeria',
+    domain: 'engineering practice, professional ethics and registration (COREN registration examination)',
+    extra:
+      'Combine technical fundamentals with the professional practice side: the COREN Act and code of ' +
+      'conduct, safety and liability, and report writing. Show full working and units for calculations.',
+  },
 };
 
 function professionalProfile(examType: ExamType): ExamProfile | null {
