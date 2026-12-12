@@ -1,0 +1,750 @@
+.wwtbas-scholar-game *,
+.wwtbas-scholar-game *::before,
+.wwtbas-scholar-game *::after { box-sizing: border-box; margin: 0; padding: 0; }
+.wwtbas-scholar-game {
+    --gold: #FFD700;
+    --gold2: #FFA500;
+    --gold-dim: rgba(255,215,0,0.12);
+    --dark: #050914;
+    --dark2: #080F22;
+    --panel: rgba(10,22,65,0.92);
+    --border: rgba(30,70,200,0.35);
+    --border-bright: rgba(255,215,0,0.45);
+    --correct: #00E87A;
+    --wrong: #FF3B3B;
+    --text-primary: #FFFFFF;
+    --text-secondary: rgba(255,255,255,0.65);
+    --text-dim: rgba(255,255,255,0.30);
+    --font-display: var(--font-cinzel), 'Cinzel', Georgia, serif;
+    --font-body: var(--font-barlow), 'Barlow', system-ui, sans-serif;
+    --font-condensed: var(--font-barlow-condensed), 'Barlow Condensed', system-ui, sans-serif;
+    --font-mono: var(--font-share-tech-mono), 'Share Tech Mono', monospace;
+    --circumference: 251.3;
+  }
+/* Adapted from the prototype's "html, body" rule — this component is
+     embedded inside the dashboard rather than being its own standalone
+     page, so the full-bleed dark background/font applies to this
+     wrapper instead of the real <html>/<body>. "contain: layout" makes
+     this element a containing block for position:fixed descendants
+     (e.g.  below), so the starfield stays within the game card
+     when embedded and only covers the true viewport once maximized
+     (see the .wwtbas-maximized rule) — same visual result as the
+     original standalone prototype, just correctly scoped to embed
+     cleanly in a larger app shell. */
+.wwtbas-scholar-game {
+    --wwtbas-h: clamp(620px, 86vh, 960px);
+    height: var(--wwtbas-h);
+    background: var(--dark);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    position: relative;
+    overflow: hidden;
+    contain: layout;
+    isolation: isolate;
+  }
+.wwtbas-scholar-game .wwtbas-scroll {
+    position: relative; z-index: 1;
+    height: 100%; overflow-x: hidden; overflow-y: auto;
+    scrollbar-width: thin; scrollbar-color: rgba(255,215,0,0.25) transparent;
+    -webkit-overflow-scrolling: touch;
+  }
+.wwtbas-scholar-game.wwtbas-embedded {
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+  }
+.wwtbas-scholar-game.wwtbas-maximized {
+    --wwtbas-h: 100dvh;
+    position: fixed; inset: 0; z-index: 999;
+    height: 100dvh; border-radius: 0;
+  }
+.wwtbas-maximize-btn {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 50;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: rgba(5,9,20,0.6);
+    border: 1px solid var(--border-bright);
+    color: var(--gold);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    transition: background .2s, transform .2s;
+  }
+.wwtbas-scholar-game .wwtbas-maximize-btn:hover { background: rgba(255,215,0,0.15); transform: scale(1.05); }
+/* ══ STARFIELD ══ */
+.wwtbas-scholar-game .stars {
+    position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(ellipse at 30% 0%, rgba(20,50,140,0.7) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 100%, rgba(10,30,80,0.5) 0%, transparent 50%),
+      #050914;
+  }
+.wwtbas-scholar-game .stars::before {
+    content: ''; position: absolute; inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 15% 20%, rgba(255,255,255,0.85) 0%, transparent 100%),
+      radial-gradient(1px 1px at 40% 65%, rgba(255,255,255,0.7) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 72% 14%, rgba(255,255,255,0.9) 0%, transparent 100%),
+      radial-gradient(1px 1px at 88% 42%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 55% 80%, rgba(255,255,255,0.75) 0%, transparent 100%),
+      radial-gradient(1px 1px at 25% 55%, rgba(255,215,0,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 62% 35%, rgba(255,255,255,0.8) 0%, transparent 100%),
+      radial-gradient(1px 1px at 5% 90%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 48% 5%, rgba(255,215,0,0.6) 0%, transparent 100%);
+    background-size: 400px 400px;
+    animation: twinkle 6s ease-in-out infinite alternate;
+  }
+@keyframes twinkle { 0% {opacity:.5} 100% {opacity:1} }
+/* ══ SCREENS ══ */
+.wwtbas-scholar-game .screen { position: relative; z-index: 1; display: none; min-height: 100%; }
+.wwtbas-scholar-game .screen.active { display: flex; flex-direction: column; }
+/* ══ SUBJECT SELECTION ══ */
+.wwtbas-scholar-game .select-wrap {
+    align-items: center; justify-content: center;
+    padding: 40px 20px; gap: 36px;
+  }
+.wwtbas-scholar-game .logo-title {
+    font-family: var(--font-display);
+    font-size: clamp(24px, 5.5vw, 54px);
+    font-weight: 900;
+    background: linear-gradient(160deg, #fff8d6 0%, #FFD700 40%, #FFA500 75%, #cc7a00 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    filter: drop-shadow(0 0 24px rgba(255,190,0,0.45));
+    animation: goldPulse 3.5s ease-in-out infinite;
+    text-align: center; line-height: 1.2;
+    letter-spacing: 0.02em;
+  }
+@keyframes goldPulse {
+    0%,100%{filter:drop-shadow(0 0 16px rgba(255,190,0,0.35))}
+    50%{filter:drop-shadow(0 0 40px rgba(255,165,0,0.75))}
+  }
+.wwtbas-scholar-game .logo-sub {
+    font-family: var(--font-condensed);
+    font-size: clamp(11px, 1.8vw, 14px); font-weight: 700;
+    letter-spacing: 5px; color: rgba(255,215,0,0.5);
+    text-align: center; margin-top: 10px; text-transform: uppercase;
+  }
+.wwtbas-scholar-game .select-prompt {
+    font-family: var(--font-condensed);
+    font-size: clamp(13px, 2.2vw, 18px); font-weight: 700;
+    letter-spacing: 3px; color: rgba(255,255,255,0.45);
+    text-transform: uppercase; text-align: center;
+  }
+.wwtbas-scholar-game .subjects-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+    gap: 14px; max-width: 940px; width: 100%;
+  }
+.wwtbas-scholar-game .subject-card {
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-radius: 14px; padding: 26px 16px 20px;
+    display: flex; flex-direction: column;
+    align-items: center; gap: 12px;
+    cursor: pointer;
+    transition: border-color .25s, transform .25s, box-shadow .25s;
+    position: relative; overflow: hidden; text-align: center;
+  }
+.wwtbas-scholar-game .subject-card::after {
+    content:''; position:absolute; inset:0;
+    background: linear-gradient(135deg, rgba(255,215,0,0.07) 0%, transparent 60%);
+    opacity:0; transition:opacity .25s; border-radius:14px;
+  }
+.wwtbas-scholar-game .subject-card:hover::after { opacity:1; }
+.wwtbas-scholar-game .subject-card:hover {
+    border-color: var(--gold);
+    transform: translateY(-4px) scale(1.025);
+    box-shadow: 0 12px 36px rgba(255,215,0,0.14), 0 0 0 1px rgba(255,215,0,0.1);
+  }
+.wwtbas-scholar-game .subject-card:active { transform: scale(0.97); }
+.wwtbas-scholar-game .subject-icon {
+    color: var(--gold); opacity: 0.85;
+    width: 38px; height: 38px;
+    transition: opacity .2s, transform .2s;
+  }
+.wwtbas-scholar-game .subject-card:hover .subject-icon { opacity:1; transform:scale(1.1); }
+.wwtbas-scholar-game .subject-name {
+    font-family: var(--font-condensed);
+    font-size: clamp(13px, 2vw, 16px); font-weight: 700;
+    letter-spacing: 1px; color: var(--text-primary); text-transform: uppercase;
+  }
+.wwtbas-scholar-game .subject-meta {
+    font-family: var(--font-body);
+    font-size: 12px; color: var(--text-dim); font-weight: 500;
+  }
+/* ══ GAME SCREEN ══ */
+.wwtbas-scholar-game .game-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 24px;
+    background: rgba(5,9,20,0.88);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(10px);
+    position: sticky; top: 0; z-index: 20; gap: 16px;
+  }
+.wwtbas-scholar-game .header-center { text-align: center; flex: 1; }
+.wwtbas-scholar-game .header-subject {
+    font-family: var(--font-condensed);
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 4px; color: rgba(255,215,0,0.5);
+    text-transform: uppercase;
+  }
+.wwtbas-scholar-game .header-title {
+    font-family: var(--font-display);
+    font-size: clamp(11px, 2vw, 15px); font-weight: 700;
+    color: var(--gold); letter-spacing: 1px;
+  }
+.wwtbas-scholar-game .header-badge {
+    font-family: var(--font-mono);
+    font-size: clamp(12px, 1.8vw, 15px); color: var(--gold);
+    background: rgba(255,215,0,0.08);
+    border: 1px solid rgba(255,215,0,0.25);
+    padding: 5px 16px; border-radius: 20px;
+    white-space: nowrap; min-width: 90px; text-align: center;
+  }
+.wwtbas-scholar-game .btn-quit {
+    font-family: var(--font-condensed);
+    font-size: 13px; font-weight: 700; letter-spacing: 1px;
+    background: rgba(220,30,30,0.12);
+    border: 1px solid rgba(220,30,30,0.35);
+    color: rgba(255,110,110,0.9);
+    padding: 7px 18px; border-radius: 20px;
+    cursor: pointer; transition: all .2s; white-space: nowrap;
+  }
+.wwtbas-scholar-game .btn-quit:hover { background: rgba(220,30,30,0.28); color: #fff; }
+.wwtbas-scholar-game .game-main {
+    display: flex; flex: 1; gap: 20px;
+    padding: 20px; max-width: 1200px; margin: 0 auto; width: 100%;
+    align-items: flex-start;
+  }
+.wwtbas-scholar-game .question-col {
+    flex: 1; display: flex; flex-direction: column; gap: 18px; min-width: 0;
+  }
+/* Prize banner */
+.wwtbas-scholar-game .prize-banner {
+    display: flex; align-items: center; justify-content: space-between;
+    background: linear-gradient(90deg, rgba(255,215,0,0.04), rgba(255,165,0,0.1), rgba(255,215,0,0.04));
+    border: 1px solid rgba(255,215,0,0.2);
+    border-radius: 12px; padding: 12px 22px;
+  }
+.wwtbas-scholar-game .prize-label {
+    font-family: var(--font-condensed);
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 3px; color: rgba(255,215,0,0.5); text-transform: uppercase;
+  }
+.wwtbas-scholar-game .prize-value {
+    font-family: var(--font-mono);
+    font-size: clamp(22px, 3.5vw, 34px);
+    color: var(--gold); text-shadow: 0 0 18px rgba(255,215,0,0.4);
+    transition: all .4s ease;
+  }
+.wwtbas-scholar-game .prize-next {
+    font-family: var(--font-condensed);
+    font-size: 12px; font-weight: 600;
+    color: rgba(255,255,255,0.3); text-align: right; line-height: 1.5;
+  }
+.wwtbas-scholar-game .prize-next span { color: rgba(255,215,0,0.6); }
+/* Controls row */
+.wwtbas-scholar-game .controls-row {
+    display: flex; align-items: center;
+    justify-content: space-between; gap: 12px;
+  }
+.wwtbas-scholar-game .lifelines { display: flex; gap: 10px; }
+.wwtbas-scholar-game .lifeline-btn {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 4px;
+    width: 58px; height: 58px;
+    background: rgba(255,215,0,0.06);
+    border: 1.5px solid rgba(255,215,0,0.28);
+    border-radius: 12px; cursor: pointer;
+    transition: all .25s; color: var(--gold);
+  }
+.wwtbas-scholar-game .lifeline-btn:hover:not(.used) {
+    background: rgba(255,215,0,0.14);
+    border-color: var(--gold);
+    transform: scale(1.07);
+    box-shadow: 0 0 18px rgba(255,215,0,0.2);
+  }
+.wwtbas-scholar-game .lifeline-btn.used { opacity:.2; cursor:default; filter:grayscale(1); }
+.wwtbas-scholar-game .ll-label {
+    font-family: var(--font-condensed);
+    font-size: 9px; font-weight: 700;
+    letter-spacing: .5px; color: rgba(255,215,0,0.7); line-height: 1;
+  }
+.wwtbas-scholar-game .ll-icon { line-height: 0; }
+/* Timer */
+.wwtbas-scholar-game .timer-wrap { position: relative; width: 80px; height: 80px; flex-shrink: 0; }
+.wwtbas-scholar-game .timer-wrap svg { position: absolute; top: 0; left: 0; transform: rotate(-90deg); }
+.wwtbas-scholar-game .timer-inner {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+.wwtbas-scholar-game .timer-num {
+    font-family: var(--font-mono);
+    font-size: 23px; font-weight: 700; line-height: 1;
+    transition: color .5s;
+  }
+/* Question box */
+.wwtbas-scholar-game .question-box {
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-radius: 18px; padding: 30px 32px;
+    text-align: center; position: relative;
+    box-shadow: 0 0 40px rgba(10,40,160,0.2), inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+.wwtbas-scholar-game .question-box::before {
+    content: ''; position: absolute;
+    top: -1px; left: 25%; right: 25%; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+.wwtbas-scholar-game .q-num {
+    font-family: var(--font-condensed);
+    font-size: 12px; font-weight: 700; letter-spacing: 3px;
+    color: rgba(255,215,0,0.45); text-transform: uppercase; margin-bottom: 14px;
+  }
+.wwtbas-scholar-game .q-text {
+    font-family: var(--font-body);
+    font-size: clamp(16px, 2.5vw, 22px);
+    font-weight: 600; line-height: 1.55; color: #fff;
+  }
+/* Options */
+.wwtbas-scholar-game .options-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  }
+.wwtbas-scholar-game .option-btn {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-radius: 50px; padding: 14px 20px;
+    cursor: pointer;
+    transition: border-color .2s, background .2s, transform .2s, box-shadow .2s;
+    text-align: left;
+  }
+.wwtbas-scholar-game .option-btn:hover:not(.locked) {
+    border-color: rgba(255,215,0,0.6);
+    background: rgba(255,215,0,0.07);
+    transform: scale(1.015);
+    box-shadow: 0 0 20px rgba(255,215,0,0.1);
+  }
+.wwtbas-scholar-game .option-btn:active:not(.locked) { transform: scale(0.985); }
+.wwtbas-scholar-game .option-btn.locked { cursor: default; }
+.wwtbas-scholar-game .option-btn.selecting {
+    border-color: var(--gold2);
+    background: rgba(255,165,0,0.12);
+    animation: selectPulse .35s ease-in-out 3;
+    box-shadow: 0 0 24px rgba(255,165,0,0.3);
+  }
+@keyframes selectPulse {
+    0%,100%{box-shadow:0 0 10px rgba(255,165,0,0.2)}
+    50%{box-shadow:0 0 34px rgba(255,165,0,0.65)}
+  }
+.wwtbas-scholar-game .option-btn.correct {
+    border-color: var(--correct);
+    background: rgba(0,232,122,0.12);
+    animation: correctBlink .45s ease-in-out 4;
+    box-shadow: 0 0 28px rgba(0,232,122,0.25);
+  }
+@keyframes correctBlink {
+    0%,100%{background:rgba(0,232,122,0.12);box-shadow:0 0 16px rgba(0,232,122,0.2)}
+    50%{background:rgba(0,232,122,0.28);box-shadow:0 0 44px rgba(0,232,122,0.6)}
+  }
+.wwtbas-scholar-game .option-btn.wrong {
+    border-color: var(--wrong);
+    background: rgba(255,59,59,0.12);
+    animation: wrongShake .4s ease-in-out;
+    box-shadow: 0 0 24px rgba(255,59,59,0.2);
+  }
+@keyframes wrongShake {
+    0%,100%{transform:translateX(0)} 20%{transform:translateX(-7px)}
+    40%{transform:translateX(7px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)}
+  }
+.wwtbas-scholar-game .option-btn.dimmed { opacity: .28; pointer-events: none; }
+.wwtbas-scholar-game .opt-label {
+    font-family: var(--font-condensed);
+    font-size: 13px; font-weight: 800; letter-spacing: 1px;
+    color: var(--gold); min-width: 28px;
+    background: rgba(255,215,0,0.1);
+    border: 1px solid rgba(255,215,0,0.22);
+    border-radius: 50%; width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+.wwtbas-scholar-game .opt-text {
+    font-family: var(--font-body);
+    font-size: clamp(13px, 2vw, 17px); font-weight: 600;
+    color: #fff; flex: 1; line-height: 1.35;
+  }
+/* Prize ladder */
+.wwtbas-scholar-game .prize-ladder {
+    width: 210px; flex-shrink: 0;
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-radius: 16px; padding: 14px 10px;
+    max-height: calc(var(--wwtbas-h) - 110px);
+    overflow-y: auto; overflow-x: hidden;
+    position: sticky; top: 90px;
+  }
+.wwtbas-scholar-game .prize-ladder::-webkit-scrollbar { width: 3px; }
+.wwtbas-scholar-game .prize-ladder::-webkit-scrollbar-thumb { background: rgba(255,215,0,0.22); border-radius: 2px; }
+.wwtbas-scholar-game .ladder-title {
+    font-family: var(--font-condensed);
+    font-size: 10px; font-weight: 700; letter-spacing: 3px;
+    color: rgba(255,215,0,0.4); text-align: center; text-transform: uppercase;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    margin-bottom: 8px;
+  }
+.wwtbas-scholar-game .ladder-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 5px 8px; border-radius: 8px;
+    transition: all .35s ease; margin: 1px 0;
+    border: 1px solid transparent;
+  }
+.wwtbas-scholar-game .ladder-row .l-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: rgba(255,255,255,0.15); flex-shrink: 0;
+    transition: all .35s;
+  }
+.wwtbas-scholar-game .ladder-row .l-num {
+    font-family: var(--font-mono);
+    font-size: 9px; color: rgba(255,255,255,0.25); min-width: 18px;
+    transition: color .35s;
+  }
+.wwtbas-scholar-game .ladder-row .l-amt {
+    font-family: var(--font-mono);
+    font-size: clamp(10px, 1.3vw, 12px);
+    color: rgba(255,255,255,0.32); flex: 1; text-align: right;
+    transition: all .35s;
+  }
+.wwtbas-scholar-game .ladder-row.milestone .l-amt { color: rgba(255,165,0,0.65); }
+.wwtbas-scholar-game .ladder-row.milestone .l-dot { background: rgba(255,165,0,0.5); }
+.wwtbas-scholar-game .ladder-row.active {
+    background: linear-gradient(90deg, rgba(255,215,0,0.1), rgba(255,165,0,0.05));
+    border-color: rgba(255,215,0,0.25);
+    transform: scale(1.02);
+  }
+.wwtbas-scholar-game .ladder-row.active .l-amt {
+    color: var(--gold); font-size: 14px;
+    text-shadow: 0 0 10px rgba(255,215,0,0.5);
+  }
+.wwtbas-scholar-game .ladder-row.active .l-dot {
+    background: var(--gold);
+    box-shadow: 0 0 8px rgba(255,215,0,0.7);
+  }
+.wwtbas-scholar-game .ladder-row.active .l-num { color: var(--gold); }
+.wwtbas-scholar-game .ladder-row.won .l-amt { color: rgba(0,232,122,0.6); }
+.wwtbas-scholar-game .ladder-row.won .l-dot { background: rgba(0,232,122,0.5); }
+/* Toast */
+.wwtbas-scholar-game .toast {
+    position: absolute; bottom: 32px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: rgba(0,180,90,0.1);
+    border: 1.5px solid rgba(0,232,122,0.45);
+    color: var(--correct); padding: 10px 28px; border-radius: 40px;
+    font-family: var(--font-condensed); font-size: 15px; font-weight: 700;
+    letter-spacing: 2px; z-index: 100;
+    transition: transform .35s ease;
+    backdrop-filter: blur(6px); text-align: center;
+    max-width: 90vw; white-space: nowrap;
+  }
+.wwtbas-scholar-game .toast.show { transform: translateX(-50%) translateY(0); }
+/* Money fly-up */
+.wwtbas-scholar-game .money-fly {
+    position: absolute; pointer-events: none; z-index: 500;
+    font-family: var(--font-mono); font-size: 28px;
+    color: var(--gold); text-shadow: 0 0 20px rgba(255,215,0,0.7);
+    animation: flyUp 1.8s ease-out forwards;
+  }
+@keyframes flyUp {
+    0%{opacity:1;transform:translateY(0) scale(1)}
+    40%{opacity:1;transform:translateY(-60px) scale(1.25)}
+    100%{opacity:0;transform:translateY(-160px) scale(0.9)}
+  }
+/* Confetti */
+.wwtbas-scholar-game .confetti {
+    position: absolute; pointer-events: none; z-index: 999;
+    animation: confettiFall linear forwards;
+  }
+@keyframes confettiFall {
+    0%{opacity:1;transform:translateY(-20px) rotate(0deg)}
+    100%{opacity:0;transform:translateY(110vh) rotate(720deg)}
+  }
+/* Lifeline modal */
+.wwtbas-scholar-game .modal-bg {
+    position: absolute; inset: 0; z-index: 200;
+    background: rgba(5,9,20,0.82);
+    display: flex; align-items: center; justify-content: center;
+    animation: fadeIn .25s ease;
+    backdrop-filter: blur(5px);
+  }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+.wwtbas-scholar-game .modal-card {
+    background: linear-gradient(160deg, #0D1E5A 0%, #050914 100%);
+    border: 1.5px solid rgba(30,70,200,0.45);
+    border-radius: 22px; padding: 36px 32px;
+    max-width: 420px; width: 90%; text-align: center;
+    box-shadow: 0 24px 80px rgba(0,0,30,0.6);
+  }
+.wwtbas-scholar-game .modal-title {
+    font-family: var(--font-display);
+    font-size: 18px; font-weight: 700;
+    color: var(--gold); margin-bottom: 20px; letter-spacing: 2px;
+  }
+.wwtbas-scholar-game .modal-body {
+    font-family: var(--font-body);
+    font-size: 16px; font-weight: 500;
+    color: rgba(255,255,255,0.8); line-height: 1.65; margin-bottom: 24px;
+  }
+.wwtbas-scholar-game .modal-close {
+    font-family: var(--font-condensed);
+    font-size: 14px; font-weight: 800;
+    letter-spacing: 2px; text-transform: uppercase;
+    background: linear-gradient(135deg, #FFD700, #FFA500);
+    border: none; color: #080500;
+    padding: 12px 32px; border-radius: 40px;
+    cursor: pointer; transition: all .25s;
+    box-shadow: 0 4px 20px rgba(255,165,0,0.25);
+  }
+.wwtbas-scholar-game .modal-close:hover { transform: scale(1.04); box-shadow: 0 4px 30px rgba(255,165,0,0.45); }
+.wwtbas-scholar-game .aud-row { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+.wwtbas-scholar-game .aud-lbl {
+    font-family: var(--font-condensed);
+    font-size: 14px; font-weight: 800; min-width: 20px; color: var(--gold);
+  }
+.wwtbas-scholar-game .aud-track {
+    flex: 1; height: 28px;
+    background: rgba(255,255,255,0.05); border-radius: 6px; overflow: hidden;
+  }
+.wwtbas-scholar-game .aud-fill { height: 100%; border-radius: 6px; transition: width .8s ease; }
+.wwtbas-scholar-game .aud-pct {
+    font-family: var(--font-mono);
+    font-size: 12px; color: rgba(255,255,255,0.65); min-width: 38px; text-align: right;
+  }
+/* Result */
+.wwtbas-scholar-game .result-overlay {
+    position: absolute; inset: 0; z-index: 300;
+    background: rgba(5,9,20,0.93);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 20px; padding: 40px;
+    animation: fadeIn .4s ease;
+    backdrop-filter: blur(8px);
+  }
+.wwtbas-scholar-game .result-reason {
+    font-family: var(--font-condensed);
+    font-size: clamp(12px, 2vw, 16px); font-weight: 700;
+    letter-spacing: 4px; color: rgba(255,215,0,0.5); text-transform: uppercase;
+  }
+.wwtbas-scholar-game .result-title {
+    font-family: var(--font-display);
+    font-size: clamp(28px, 6vw, 58px); font-weight: 900;
+    background: linear-gradient(135deg, #fff8d6, #FFD700, #FFA500);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    text-align: center; line-height: 1.1;
+    animation: bounceIn .5s ease;
+  }
+@keyframes bounceIn {
+    0%{transform:scale(.3);opacity:0} 60%{transform:scale(1.1)} 100%{transform:scale(1);opacity:1}
+  }
+.wwtbas-scholar-game .result-amount {
+    font-family: var(--font-mono);
+    font-size: clamp(32px, 7vw, 66px);
+    color: var(--gold); text-shadow: 0 0 40px rgba(255,215,0,0.45);
+    animation: countUp .8s ease;
+  }
+@keyframes countUp { from{transform:scale(.5);opacity:0} to{transform:scale(1);opacity:1} }
+.wwtbas-scholar-game .result-stats { display: flex; gap: 28px; margin: 4px 0; }
+.wwtbas-scholar-game .stat {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px; padding: 14px 24px;
+  }
+.wwtbas-scholar-game .stat-val {
+    font-family: var(--font-mono);
+    font-size: 22px; font-weight: 700; color: var(--gold);
+  }
+.wwtbas-scholar-game .stat-lbl {
+    font-family: var(--font-condensed);
+    font-size: 10px; font-weight: 700;
+    letter-spacing: 2px; color: rgba(255,255,255,0.3); text-transform: uppercase;
+  }
+.wwtbas-scholar-game .result-msg {
+    font-family: var(--font-body);
+    font-size: clamp(14px, 2vw, 18px); font-weight: 500;
+    color: rgba(255,255,255,0.55); text-align: center;
+    max-width: 440px; line-height: 1.6;
+  }
+.wwtbas-scholar-game .result-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.wwtbas-scholar-game .btn-primary {
+    font-family: var(--font-condensed);
+    font-size: 15px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase;
+    background: linear-gradient(135deg, #FFD700, #FFA500);
+    border: none; color: #080500;
+    padding: 14px 36px; border-radius: 40px;
+    cursor: pointer; transition: all .25s;
+    box-shadow: 0 4px 24px rgba(255,165,0,0.3);
+  }
+.wwtbas-scholar-game .btn-primary:hover { transform: scale(1.05); box-shadow: 0 4px 40px rgba(255,165,0,0.55); }
+.wwtbas-scholar-game .btn-secondary {
+    font-family: var(--font-condensed);
+    font-size: 14px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+    background: transparent; border: 1.5px solid rgba(255,215,0,0.35);
+    color: rgba(255,215,0,0.8);
+    padding: 13px 30px; border-radius: 40px;
+    cursor: pointer; transition: all .25s;
+  }
+.wwtbas-scholar-game .btn-secondary:hover { border-color: var(--gold); background: rgba(255,215,0,0.07); color: var(--gold); }
+/* Mobile */
+@media(max-width:700px) {
+  .wwtbas-scholar-game .game-main { flex-direction: column; padding: 12px; gap: 12px; }
+  .wwtbas-scholar-game .prize-ladder {
+      width: 100%; max-height: 120px;
+      overflow-x: auto; overflow-y: hidden;
+      position: static;
+    }
+  .wwtbas-scholar-game .ladder-inner { display: flex; flex-direction: row-reverse; gap: 4px; width: max-content; }
+  .wwtbas-scholar-game .ladder-row { min-width: 96px; flex-shrink: 0; }
+  .wwtbas-scholar-game .options-grid { grid-template-columns: 1fr; }
+  .wwtbas-scholar-game .lifeline-btn { width: 50px; height: 50px; }
+  .wwtbas-scholar-game .result-stats { gap: 12px; }
+  .wwtbas-scholar-game .stat { padding: 10px 16px; }
+}
+/* ══════════════════════════════════════════════════════════════
+   Additions on top of the prototype's styles
+   ══════════════════════════════════════════════════════════════ */
+
+/* Floating controls (sound / full screen) */
+.wwtbas-scholar-game .wwtbas-sound-btn { right: 64px; }
+.wwtbas-scholar-game .wwtbas-sound-btn[aria-pressed="false"] { color: rgba(255,255,255,0.45); border-color: rgba(255,255,255,0.18); }
+
+/* Select screen */
+.wwtbas-scholar-game .select-wrap { display: flex; flex-direction: column; min-height: 100%; }
+.wwtbas-scholar-game .rules-strip {
+  display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+  max-width: 640px;
+}
+.wwtbas-scholar-game .rule-chip {
+  font-family: var(--font-condensed); font-size: 12px; font-weight: 700; letter-spacing: 1.5px;
+  text-transform: uppercase; color: rgba(255,215,0,0.75);
+  background: rgba(255,215,0,0.07); border: 1px solid rgba(255,215,0,0.22);
+  padding: 6px 14px; border-radius: 20px;
+}
+.wwtbas-scholar-game .link-btn {
+  font-family: var(--font-condensed); font-size: 13px; font-weight: 700; letter-spacing: 2px;
+  text-transform: uppercase; color: rgba(255,215,0,0.7); background: none; border: none;
+  cursor: pointer; text-decoration: underline; text-underline-offset: 4px;
+}
+.wwtbas-scholar-game .link-btn:hover { color: var(--gold); }
+.wwtbas-scholar-game .resume-card {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: center;
+  max-width: 560px; width: 100%;
+  background: linear-gradient(90deg, rgba(255,215,0,0.06), rgba(255,165,0,0.12), rgba(255,215,0,0.06));
+  border: 1.5px solid var(--border-bright); border-radius: 16px; padding: 16px 22px;
+}
+.wwtbas-scholar-game .resume-card .resume-text { text-align: left; flex: 1; min-width: 180px; }
+.wwtbas-scholar-game .resume-card .resume-title { font-family: var(--font-condensed); font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); font-size: 14px; }
+.wwtbas-scholar-game .resume-card .resume-sub { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+.wwtbas-scholar-game .subject-card:disabled { opacity: .55; cursor: wait; transform: none; }
+.wwtbas-scholar-game .select-error {
+  font-family: var(--font-condensed); font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--wrong); text-align: center; font-size: 14px; max-width: 520px;
+}
+.wwtbas-scholar-game .paused-card {
+  max-width: 460px; text-align: center; padding: 28px; border-radius: 18px;
+  background: var(--panel); border: 1.5px solid var(--border);
+}
+
+/* Question media */
+.wwtbas-scholar-game .q-media { margin-top: 14px; display: flex; justify-content: center; }
+/* The blanket `.wwtbas-scholar-game * { margin: 0 }` reset above out-ranks Tailwind's `mx-auto` on the shared
+   QuestionImage, which pinned diagrams to the left. Re-assert the centring here with higher specificity. */
+.wwtbas-scholar-game .q-media figure,
+.wwtbas-scholar-game .q-media img { margin-left: auto; margin-right: auto; }
+.wwtbas-scholar-game .q-media button { display: block; width: 100%; text-align: center; }
+.wwtbas-scholar-game .q-media img { display: block; }
+.wwtbas-scholar-game .q-passage {
+  margin-bottom: 16px; padding: 14px 16px; text-align: left;
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px;
+  font-size: 14px; line-height: 1.6; color: var(--text-secondary);
+}
+.wwtbas-scholar-game .q-passage .q-passage-title { font-family: var(--font-condensed); font-weight: 800; letter-spacing: 2px; text-transform: uppercase; font-size: 11px; color: rgba(255,215,0,0.6); margin-bottom: 6px; }
+.wwtbas-scholar-game .option-btn .opt-img { display: block; max-height: 90px; max-width: 100%; margin-top: 6px; border-radius: 8px; }
+
+/* Timer when untimed */
+.wwtbas-scholar-game .timer-num.untimed { font-size: 26px; }
+
+/* Intro overlay ("Let's play") */
+.wwtbas-scholar-game .intro-overlay {
+  position: absolute; inset: 0; z-index: 250;
+  background: radial-gradient(ellipse at 50% 40%, rgba(20,50,140,0.85) 0%, rgba(5,9,20,0.97) 70%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 24px;
+}
+.wwtbas-scholar-game .intro-overlay .intro-icon { color: var(--gold); filter: drop-shadow(0 0 24px rgba(255,190,0,0.5)); }
+.wwtbas-scholar-game .intro-overlay .intro-icon svg { width: 84px; height: 84px; }
+.wwtbas-scholar-game .intro-subject { font-family: var(--font-condensed); font-size: 14px; font-weight: 800; letter-spacing: 6px; color: rgba(255,215,0,0.6); text-transform: uppercase; }
+.wwtbas-scholar-game .intro-title {
+  font-family: var(--font-display); font-weight: 900; font-size: clamp(28px, 6vw, 56px); line-height: 1.1;
+  background: linear-gradient(160deg, #fff8d6 0%, #FFD700 40%, #FFA500 75%, #cc7a00 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.wwtbas-scholar-game .intro-prize { font-family: var(--font-mono); font-size: clamp(20px, 4vw, 32px); color: var(--gold); text-shadow: 0 0 30px rgba(255,215,0,0.5); }
+.wwtbas-scholar-game .intro-count { font-family: var(--font-display); font-size: 64px; font-weight: 900; color: #fff; text-shadow: 0 0 30px rgba(255,215,0,0.6); min-height: 76px; }
+
+/* Milestone banner */
+.wwtbas-scholar-game .milestone-banner {
+  position: absolute; left: 50%; top: 18%; z-index: 150; transform: translateX(-50%);
+  padding: 16px 40px; border-radius: 18px; text-align: center; pointer-events: none;
+  background: linear-gradient(135deg, rgba(255,215,0,0.95), rgba(255,165,0,0.95)); color: #080500;
+  box-shadow: 0 0 80px rgba(255,190,0,0.55);
+}
+.wwtbas-scholar-game .milestone-banner .mb-top { font-family: var(--font-condensed); font-weight: 800; letter-spacing: 5px; font-size: 13px; text-transform: uppercase; }
+.wwtbas-scholar-game .milestone-banner .mb-amt { font-family: var(--font-display); font-weight: 900; font-size: clamp(24px, 5vw, 40px); }
+
+/* How to play */
+.wwtbas-scholar-game .howto-list { text-align: left; font-size: 14.5px; line-height: 1.6; color: rgba(255,255,255,0.82); padding-left: 0; list-style: none; display: grid; gap: 10px; }
+.wwtbas-scholar-game .howto-list li { display: flex; gap: 10px; }
+.wwtbas-scholar-game .howto-list li::before { content: "★"; color: var(--gold); flex-shrink: 0; }
+.wwtbas-scholar-game .modal-card.wide { max-width: 520px; max-height: 86%; overflow-y: auto; }
+.wwtbas-scholar-game .modal-actions { display: flex; gap: 10px; margin-top: 4px; }
+
+/* Phone a friend */
+.wwtbas-scholar-game .phone-avatar {
+  width: 78px; height: 78px; border-radius: 50%; margin: 0 auto 14px; display: flex; align-items: center; justify-content: center;
+  background: rgba(255,215,0,0.1); border: 2px solid rgba(255,215,0,0.45); color: var(--gold);
+}
+.wwtbas-scholar-game .phone-avatar.ringing { animation: ringPulse 1s ease-in-out infinite; }
+@keyframes ringPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,215,0,0.45); transform: rotate(0); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } 50% { box-shadow: 0 0 0 22px rgba(255,215,0,0); } }
+.wwtbas-scholar-game .phone-bubble {
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px 16px 16px 4px;
+  padding: 14px 16px; text-align: left; font-size: 15.5px; line-height: 1.6;
+}
+.wwtbas-scholar-game .phone-bubble b { color: var(--gold); }
+.wwtbas-scholar-game .loading-dots::after { content: ""; animation: dots 1.2s steps(4, end) infinite; }
+@keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+
+/* Result extras */
+.wwtbas-scholar-game .result-links { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+.wwtbas-scholar-game .result-overlay { overflow-y: auto; }
+
+/* Visible keyboard focus (the prototype had none) */
+.wwtbas-scholar-game button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+/* Honour reduced-motion: keep state changes, drop the movement */
+@media (prefers-reduced-motion: reduce) {
+  .wwtbas-scholar-game *, .wwtbas-scholar-game *::before, .wwtbas-scholar-game *::after {
+    animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important;
+  }
+  .wwtbas-scholar-game .confetti { display: none; }
+}
+
+@media (max-width: 700px) {
+  .wwtbas-scholar-game .game-header { padding: 10px 12px; gap: 8px; }
+  .wwtbas-scholar-game .question-box { padding: 22px 16px; }
+  .wwtbas-scholar-game .prize-banner { padding: 10px 14px; }
+  .wwtbas-scholar-game .wwtbas-sound-btn { right: 60px; }
+  .wwtbas-scholar-game .toast { white-space: normal; }
+}
