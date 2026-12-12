@@ -125,7 +125,7 @@ export function GameBoard({ game }: { game: ScholarGameApi }) {
               exit={reduceMotion ? undefined : { opacity: 0, y: -16 }}
               transition={{ duration: 0.32, ease: "easeOut" }}
             >
-              <div className="question-box">
+              <div className={`question-box${view.question.imageUrl ? " has-media" : ""}`}>
                 <div className="q-num">
                   Question {view.index + 1} of {view.total}
                 </div>

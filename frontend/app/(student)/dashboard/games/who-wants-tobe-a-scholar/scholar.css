@@ -32,7 +32,7 @@
      original standalone prototype, just correctly scoped to embed
      cleanly in a larger app shell. */
 .wwtbas-scholar-game {
-    --wwtbas-h: clamp(620px, 86vh, 960px);
+    --wwtbas-h: clamp(540px, calc(100dvh - 130px), 960px);
     height: var(--wwtbas-h);
     background: var(--dark);
     color: var(--text-primary);
@@ -660,6 +660,61 @@
 
 /* Question media */
 .wwtbas-scholar-game .q-media { margin-top: 14px; display: flex; justify-content: center; }
+/* The blanket `.wwtbas-scholar-game * { margin: 0 }` reset above out-ranks Tailwind's `mx-auto` on the shared
+   QuestionImage, which pinned diagrams to the left. Re-assert the centring here with higher specificity. */
+.wwtbas-scholar-game .q-media figure,
+.wwtbas-scholar-game .q-media img { margin-left: auto; margin-right: auto; }
+/* Hug the picture (the shared component makes the figure full-width, which left a wide white panel with the
+   diagram pinned to its left edge) and keep it short so the question never needs scrolling. */
+/* White panel across the full width of the question, picture centred inside it (flex centring, so it doesn't
+   depend on margins). */
+.wwtbas-scholar-game .q-media { width: 100%; }
+.wwtbas-scholar-game .q-media figure {
+  display: flex; justify-content: center; align-items: center;
+  width: 100%; max-width: 100%; background: #fff; border-radius: 12px; padding: 4px 12px;
+}
+.wwtbas-scholar-game .q-media button { display: block; width: auto; max-width: 100%; margin: 0 auto; text-align: center; }
+.wwtbas-scholar-game .q-media img { display: block; max-height: min(20vh, 11rem); }
+/* One screen, no scrollbars: tighter spacing so the whole game (and the 15-step prize ladder) fits the frame.
+   The scroll areas stay as a fallback for very short windows, but their bars are hidden. */
+.wwtbas-scholar-game .game-main { padding-top: 12px; padding-bottom: 12px; }
+.wwtbas-scholar-game .question-col { gap: 12px; }
+.wwtbas-scholar-game .prize-banner { padding: 8px 20px; }
+.wwtbas-scholar-game .prize-value { font-size: clamp(20px, 3vw, 28px); line-height: 1.15; }
+.wwtbas-scholar-game .option-btn { padding-top: 10px; padding-bottom: 10px; }
+.wwtbas-scholar-game .prize-ladder { padding: 10px 8px; scrollbar-width: none; -ms-overflow-style: none; }
+.wwtbas-scholar-game .prize-ladder::-webkit-scrollbar { display: none; }
+.wwtbas-scholar-game .ladder-title { padding-bottom: 6px; margin-bottom: 4px; }
+.wwtbas-scholar-game .ladder-row { padding: 3px 8px; margin: 0; }
+.wwtbas-scholar-game .wwtbas-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+.wwtbas-scholar-game .wwtbas-scroll::-webkit-scrollbar { display: none; }
+/* Keep the header's prize badge clear of the floating sound / full-screen buttons (they sit over the top-right). */
+.wwtbas-scholar-game .game-header { padding-right: 116px; }
+/* Smaller controls row everywhere, so the four answers always fit under the question. */
+.wwtbas-scholar-game .lifeline-btn { width: 48px; height: 48px; }
+.wwtbas-scholar-game .timer-wrap { width: 60px; height: 60px; }
+.wwtbas-scholar-game .timer-wrap svg { width: 60px; height: 60px; }
+.wwtbas-scholar-game .timer-num { font-size: 18px; }
+.wwtbas-scholar-game .options-grid { gap: 8px; }
+.wwtbas-scholar-game .question-box.has-media .q-text { font-size: clamp(15px, 2vw, 19px); line-height: 1.4; }
+/* Questions read left to right: text starts at the left edge, diagrams are centred under it. */
+.wwtbas-scholar-game .question-box { text-align: left; }
+.wwtbas-scholar-game .question-box .q-text { text-align: left; }
+.wwtbas-scholar-game .question-box .q-num { text-align: left; }
+/* A question with a diagram has to fit on screen without scrolling: tighten the chrome above it and keep the
+   picture short (it still opens full size on click). */
+.wwtbas-scholar-game .question-box.has-media { padding: 16px 24px 18px; }
+.wwtbas-scholar-game .question-box.has-media .q-num { margin-bottom: 8px; }
+.wwtbas-scholar-game .question-box.has-media > .q-media { margin-top: 10px; }
+/* A set height (not just a cap) so small diagrams are scaled up to a readable size; width follows the ratio. */
+.wwtbas-scholar-game .question-box.has-media > .q-media img { height: calc(var(--wwtbas-h) * 0.21); max-height: none; width: auto; max-width: 100%; object-fit: contain; }
+.wwtbas-scholar-game .question-col:has(.question-box.has-media) { gap: 10px; }
+.wwtbas-scholar-game .question-col:has(.question-box.has-media) .prize-banner { padding: 6px 18px; }
+.wwtbas-scholar-game .question-col:has(.question-box.has-media) .prize-value { font-size: 24px; line-height: 1.1; }
+.wwtbas-scholar-game .question-col:has(.question-box.has-media) .lifeline-btn { width: 48px; height: 48px; }
+.wwtbas-scholar-game .question-col:has(.question-box.has-media) .timer-wrap { width: 60px; height: 60px; }
+.wwtbas-scholar-game .question-col:has(.question-box.has-media) .timer-wrap svg { width: 60px; height: 60px; }
+.wwtbas-scholar-game .question-col:has(.question-box.has-media) .timer-num { font-size: 18px; }
 .wwtbas-scholar-game .q-passage {
   margin-bottom: 16px; padding: 14px 16px; text-align: left;
   background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px;
