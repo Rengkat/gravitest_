@@ -2,8 +2,9 @@
 
 import { useCallback } from "react";
 import { AIResult, ExamMode } from "@/types/examsTypes";
-import { BookOpen, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
+import { BookOpen, Sparkles } from "lucide-react";
 import { elaborateEssayScore } from "@/lib/api/aiScoring";
+import { explainMcqQuestion } from "@/lib/api/aiExplain";
 import ExplainWithAiButton from "@/Components/shared/ExplainWithAiButton";
 import SabiVideoButton from "@/Components/video/SabiVideoButton";
 import RichContent from "@/Components/content/RichContent";
@@ -20,7 +21,6 @@ export default function AIResultPanel({
   questionId,
   modelAnswer,
   questionText,
-  onToggleSolution,
   onElaborated,
 }: {
   result: AIResult;
@@ -29,7 +29,8 @@ export default function AIResultPanel({
   modelAnswer?: string;
   /** Context line for the AI dialog (the part's question text). */
   questionText?: string;
-  onToggleSolution: () => void;
+  /** Kept for callers; the model answer is now always shown (as on MCQ), so nothing toggles. */
+  onToggleSolution?: () => void;
   onElaborated?: (detailedFeedback: string) => void;
   mode?: ExamMode;
 }) {
@@ -41,14 +42,17 @@ export default function AIResultPanel({
   // Bound to this part's score row (which carries the student's answer, the mark scheme and rubric server-side).
   const requestExplanation = useCallback(
     async () => {
-      if (!scoreId) throw new Error("There is nothing to explain for this part yet.");
-      const res = await elaborateEssayScore(scoreId);
-      const text = res.detailedFeedback;
+      // Normally bound to this part's score row. A part with no score row (e.g. nothing was written, so
+      // nothing was graded) still gets the question-level explanation, exactly like an MCQ question.
+      if (!scoreId && !questionId) throw new Error("There is nothing to explain for this part yet.");
+      const text = scoreId
+        ? (await elaborateEssayScore(scoreId)).detailedFeedback
+        : (await explainMcqQuestion(questionId as string)).explanation;
       if (!text) throw new Error("The AI returned an empty explanation. Please try again.");
       onElaborated?.(text);
       return text;
     },
-    [scoreId, onElaborated],
+    [scoreId, questionId, onElaborated],
   );
 
   return (
@@ -113,22 +117,35 @@ export default function AIResultPanel({
           </div>
         )}
 
-        {/* Stored (database) explanation — the authoritative starting point */}
-        {result.explanation && (
-          <div className="rounded-lg border border-green-200 bg-green-50 p-3">
-            <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-green-900">
-              <Sparkles size={12} aria-hidden="true" /> Explanation
+        {/* Same order as an MCQ result: the answer from the database first, then the AI follow-ups under it. */}
+        <div className="rounded-xl border border-green-200 bg-green-50 p-4" role="note">
+          <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-green-900">
+            <BookOpen size={13} aria-hidden="true" /> Model Answer / Mark Scheme
+          </p>
+          {mark ? (
+            <RichContent text={mark} legacyMath className="!text-[14px] !leading-relaxed" />
+          ) : (
+            <p className="text-[13px] text-gray-700">
+              No model answer is stored for this question yet — use “Explain with Sabi” below.
             </p>
-            <RichContent text={result.explanation} legacyMath className="!text-[13px] !leading-relaxed" />
+          )}
+        </div>
+
+        {result.explanation && (
+          <div className="rounded-xl border border-green-200 bg-green-50 p-4" role="note">
+            <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-green-900">
+              <Sparkles size={13} aria-hidden="true" /> Explanation
+            </p>
+            <RichContent text={result.explanation} legacyMath className="!text-[14px] !leading-relaxed" />
           </div>
         )}
 
         <div className="flex flex-wrap items-center gap-2">
-          {scoreId && (
+          {(scoreId || questionId) && (
             <ExplainWithAiButton
               questionText={questionText ?? "Explain my answer and how to improve it"}
               request={requestExplanation}
-              label={result.explanation ? "Explain more with Sabi" : "Explain with Sabi"}
+              label={result.explanation || mark ? "Explain more with Sabi" : "Explain with Sabi"}
             />
           )}
           <SabiVideoButton
@@ -137,28 +154,6 @@ export default function AIResultPanel({
             questionText={questionText ?? ""}
           />
         </div>
-
-        {mark && (
-          <div>
-            <button
-              type="button"
-              onClick={onToggleSolution}
-              aria-expanded={!!result.showSolution}
-              className="flex items-center gap-2 text-xs font-semibold text-green-900 hover:text-green-700 transition-colors">
-              <BookOpen size={13} aria-hidden="true" />
-              {result.showSolution ? "Hide Model Answer" : "Show Model Answer"}
-              {result.showSolution ? <ChevronUp size={13} aria-hidden="true" /> : <ChevronDown size={13} aria-hidden="true" />}
-            </button>
-            {result.showSolution && (
-              <div className="mt-2 p-3 bg-green-50 rounded-lg border border-green-200">
-                <p className="text-[11px] font-bold text-green-900 uppercase tracking-wide mb-1.5">
-                  Model Answer / Mark Scheme
-                </p>
-                <RichContent text={mark} legacyMath className="!text-[13px] !leading-relaxed" />
-              </div>
-            )}
-          </div>
-        )}
       </div>
     </div>
   );
