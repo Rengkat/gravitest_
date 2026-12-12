@@ -20,6 +20,7 @@ export type LibraryStorageFolder =
   | 'avatars'
   | 'question-images'
   | 'discussion-images'
+  | 'answer-images'
   | 'previews'
   | 'video-audio';
 
@@ -54,6 +55,9 @@ const ALLOWED_MIME_TYPES: Record<LibraryStorageFolder, string[]> = {
   'question-images': ['image/jpeg', 'image/png', 'image/webp'],
   // Images students attach to question discussions (diagrams, working).
   'discussion-images': ['image/jpeg', 'image/png', 'image/webp'],
+  // A student's own answer to a theory/practical part: a photo of handwritten work, or a whiteboard / graph /
+  // construction drawing exported from the app. Read by the AI grader (vision).
+  'answer-images': ['image/jpeg', 'image/png', 'image/webp'],
   // Server-generated free previews (LibraryPreviewProcessor) — a short
   // re-encoded clip for video/audio, or a page-truncated copy for PDFs.
   // Never client-uploaded, but validated the same way everything else
@@ -73,6 +77,7 @@ const MAX_BYTES_PER_FOLDER: Record<LibraryStorageFolder, number> = {
   avatars: 5 * 1024 * 1024, // 5MB — any authenticated user can hit this endpoint, keep it tight
   'question-images': 5 * 1024 * 1024, // 5MB — diagrams/photos in questions, options, explanations, passages
   'discussion-images': 3 * 1024 * 1024, // 3MB — student-uploaded, so kept small
+  'answer-images': 8 * 1024 * 1024, // 8MB — a phone photo of handwritten work (the app also downsizes before upload)
   // A ~90s re-encoded clip at a modest bitrate, or a 2-5 page PDF excerpt,
   // should never legitimately be this big — a generous ceiling that still
   // catches a runaway/misconfigured preview job before it lands in R2.

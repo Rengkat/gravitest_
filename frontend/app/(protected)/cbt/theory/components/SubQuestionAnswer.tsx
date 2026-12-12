@@ -9,6 +9,10 @@ import QuestionDiscussion from "@/Components/discussion/QuestionDiscussion";
 import MathAnswerEditor from "@/Components/content/MathAnswerEditor";
 import StudentAnswerText from "@/Components/content/StudentAnswerText";
 import Image from "next/image";
+import { ANSWER_IMAGE_ACCEPT } from "@/lib/theory/uploadDiagram";
+
+/** Matches the server limit (8MB). Bigger photos are also downsized before upload, but a file this large is almost certainly not a photo of an answer. */
+const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 
 export default function SubQuestionAnswer({
   subQuestion,
@@ -57,7 +61,22 @@ export default function SubQuestionAnswer({
     onAnswerChange({ ...answer, type: "graph", content: "", graphData: data });
   const handleConstructionSave = (data: string) =>
     onAnswerChange({ ...answer, type: "construction", content: "", constructionData: data });
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const handleFileUpload = (file: File) => {
+    // Only pictures can be graded (the AI reads the image). Say so now, not after "Check Answer" fails.
+    if (!ANSWER_IMAGE_ACCEPT.split(",").includes(file.type)) {
+      setUploadError(
+        file.type === "application/pdf"
+          ? "PDF answers can't be graded yet. Take a photo or screenshot of your work (JPG, PNG or WebP) and upload that."
+          : "That file type isn't supported. Please upload a JPG, PNG or WebP picture.",
+      );
+      return;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setUploadError("That picture is too large. Please choose one under 25MB.");
+      return;
+    }
+    setUploadError(null);
     const r = new FileReader();
     r.onload = (e) =>
       onAnswerChange({
@@ -69,6 +88,7 @@ export default function SubQuestionAnswer({
     r.readAsDataURL(file);
   };
   const removeUpload = () => {
+    setUploadError(null);
     onAnswerChange({ ...answer, type: "upload", content: "", uploadData: null });
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
@@ -220,6 +240,11 @@ export default function SubQuestionAnswer({
       {/* Upload */}
       {!isSubmitted && activeTab === "upload" && (
         <div>
+          {uploadError && (
+            <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-800">
+              {uploadError}
+            </p>
+          )}
           {!answer.uploadData ? (
             <div
               onDragOver={(e) => e.preventDefault()}
@@ -235,12 +260,12 @@ export default function SubQuestionAnswer({
               <p className="text-sm font-medium text-gray-600">
                 Click or drag &amp; drop to upload
               </p>
-              <p className="text-xs text-gray-400 mt-1">Supports images (JPG, PNG) and PDF files</p>
+              <p className="text-xs text-gray-400 mt-1">Supports pictures (JPG, PNG, WebP) — a clear photo of your written work</p>
               <input
                 title="upload"
                 ref={fileInputRef}
                 type="file"
-                accept="image/*,application/pdf"
+                accept={ANSWER_IMAGE_ACCEPT}
                 onChange={(e) => e.target.files?.[0] && handleFileUpload(e.target.files[0])}
                 className="hidden"
               />
@@ -278,7 +303,7 @@ export default function SubQuestionAnswer({
                   title="image upload"
                   ref={fileInputRef}
                   type="file"
-                  accept="image/*,application/pdf"
+                  accept={ANSWER_IMAGE_ACCEPT}
                   onChange={(e) => e.target.files?.[0] && handleFileUpload(e.target.files[0])}
                   className="hidden"
                 />
@@ -354,6 +379,7 @@ export default function SubQuestionAnswer({
           {aiResult && (
             <AIResultPanel
               result={aiResult}
+            questionId={subQuestion.questionId}
               modelAnswer={subQuestion.modelAnswer}
               questionText={`${subQuestion.label} ${subQuestion.text}`}
               onToggleSolution={onToggleSolution}
@@ -378,6 +404,7 @@ export default function SubQuestionAnswer({
         <div className="mt-4">
           <AIResultPanel
             result={aiResult}
+            questionId={subQuestion.questionId}
             modelAnswer={subQuestion.modelAnswer}
             questionText={`${subQuestion.label} ${subQuestion.text}`}
             onToggleSolution={onToggleSolution}

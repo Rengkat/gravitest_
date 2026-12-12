@@ -5,6 +5,7 @@ import { AIResult, ExamMode } from "@/types/examsTypes";
 import { BookOpen, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
 import { elaborateEssayScore } from "@/lib/api/aiScoring";
 import ExplainWithAiButton from "@/Components/shared/ExplainWithAiButton";
+import SabiVideoButton from "@/Components/video/SabiVideoButton";
 import RichContent from "@/Components/content/RichContent";
 import MathText from "@/Components/content/MathText";
 
@@ -16,12 +17,15 @@ import MathText from "@/Components/content/MathText";
  */
 export default function AIResultPanel({
   result,
+  questionId,
   modelAnswer,
   questionText,
   onToggleSolution,
   onElaborated,
 }: {
   result: AIResult;
+  /** The question this part belongs to; enables the Sabi Video lesson, as on MCQ questions. */
+  questionId?: string | null;
   modelAnswer?: string;
   /** Context line for the AI dialog (the part's question text). */
   questionText?: string;
@@ -119,13 +123,20 @@ export default function AIResultPanel({
           </div>
         )}
 
-        {scoreId && (
-          <ExplainWithAiButton
-            questionText={questionText ?? "Explain my answer and how to improve it"}
-            request={requestExplanation}
-            label={result.explanation ? "Explain more with Sabi" : "Explain with Sabi"}
+        <div className="flex flex-wrap items-center gap-2">
+          {scoreId && (
+            <ExplainWithAiButton
+              questionText={questionText ?? "Explain my answer and how to improve it"}
+              request={requestExplanation}
+              label={result.explanation ? "Explain more with Sabi" : "Explain with Sabi"}
+            />
+          )}
+          <SabiVideoButton
+            key={`video-${questionId ?? "none"}`}
+            questionId={questionId}
+            questionText={questionText ?? ""}
           />
-        )}
+        </div>
 
         {mark && (
           <div>

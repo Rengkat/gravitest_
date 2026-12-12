@@ -150,12 +150,11 @@ export default function CBTEssayClientPage({ id }: { id: string }) {
     const urls: string[] = [];
     const diagramData = answer.whiteboardData || answer.graphData || answer.constructionData;
     if (diagramData) {
-      const url = await uploadDiagramDataUrl(diagramData, `diagram-${sub.id}`);
-      if (url) urls.push(url);
+      urls.push(await uploadDiagramDataUrl(diagramData, `diagram-${sub.id}`));
     }
-    if (answer.uploadData?.data.startsWith("data:image")) {
-      const url = await uploadDiagramDataUrl(answer.uploadData.data, `upload-${sub.id}`);
-      if (url) urls.push(url);
+    // A non-image upload (PDF) is NOT skipped: it must fail loudly instead of being graded as blank.
+    if (answer.uploadData) {
+      urls.push(await uploadDiagramDataUrl(answer.uploadData.data, `upload-${sub.id}`));
     }
     return urls;
   };

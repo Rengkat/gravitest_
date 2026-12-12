@@ -1,9 +1,25 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
+import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { UserId } from 'src/auth/decorators/current-user.decorator';
 import { ExamsService } from './exams.service';
+import { StorageService } from 'src/storage/storage.service';
+import { sniffImageType } from 'src/discussions/discussions.service';
 import {
   StartExamSessionDto,
   SubmitAnswerDto,
@@ -12,12 +28,40 @@ import {
   ScoreAnswerDto,
 } from './dto/exam-session.dto';
 
+const MAX_ANSWER_IMAGE_BYTES = 8 * 1024 * 1024;
+
 @ApiTags('Exams (CBT)')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @Controller('exams')
 export class ExamsController {
-  constructor(private readonly examsService: ExamsService) {}
+  constructor(
+    private readonly examsService: ExamsService,
+    private readonly storage: StorageService,
+  ) {}
+
+  @Post('answer-images')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_ANSWER_IMAGE_BYTES, files: 1 } }))
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({
+    summary: "Upload an image of the student's own answer (JPEG/PNG/WebP, ≤8MB)",
+    description:
+      'For photographed handwriting and for whiteboard / graph / construction drawings. Returns a URL to send as ' +
+      'essayImageUrls on POST /exams/sessions/:id/answers. Open to every signed-in student (unlike POST /storage/upload, which is admin-only).',
+  })
+  async uploadAnswerImage(@UploadedFile() file: Express.Multer.File) {
+    if (!file) throw new BadRequestException('No file provided.');
+    const type = sniffImageType(file.buffer);
+    if (!type) throw new BadRequestException('Only JPEG, PNG or WebP images can be used as an answer.');
+    const res = await this.storage.uploadBuffer({
+      folder: 'answer-images',
+      originalName: file.originalname,
+      buffer: file.buffer,
+      contentType: type, // trust the bytes, never the client-declared type
+    });
+    return { url: res.url };
+  }
 
   @Get('available-count')
   @ApiOperation({
@@ -59,7 +103,7 @@ export class ExamsController {
     summary: 'Submit/update an answer for one question in the session',
     description:
       'MCQ: pass selectedLabel, graded instantly. Theory/essay: pass essayText and/or essayImageUrls ' +
-      '(diagram URLs from POST /storage/upload) — graded by AI in one batch at session completion, not per-answer.',
+      '(image URLs from POST /exams/answer-images) — graded by AI in one batch at session completion, not per-answer.',
   })
   @ApiParam({ name: 'id', type: String, description: 'Exam session ID' })
   submitAnswer(
@@ -67,6 +111,11 @@ export class ExamsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SubmitAnswerDto,
   ) {
+    // The AI grader downloads these URLs, so only images this API itself issued are accepted.
+    const urls = [...(dto.essayImageUrls ?? []), ...(dto.partAnswers ?? []).flatMap((p) => p.essayImageUrls ?? [])];
+    if (urls.length > 12 || urls.some((u) => !this.storage.isOwnedUrl(u, 'answer-images'))) {
+      throw new BadRequestException('Answer images must be uploaded through the answer-image uploader.');
+    }
     return this.examsService.submitAnswer(userId, id, dto);
   }
 

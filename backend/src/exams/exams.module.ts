@@ -10,6 +10,7 @@ import { StudentsModule } from 'src/students/students.module';
 import { AiModule } from 'src/ai/ai.module';
 import { NotificationsModule } from 'src/notifications/notifications.module';
 import { EntitlementsModule } from 'src/entitlements/entitlements.module';
+import { StorageModule } from 'src/storage/storage.module';
 import { ExamsService } from './exams.service';
 import { SessionScoreBackfillService } from './session-score-backfill.service';
 import { ExamsController } from './exams.controller';
@@ -22,6 +23,7 @@ import { ExamsController } from './exams.controller';
     AiModule,
     NotificationsModule,
     EntitlementsModule,
+    StorageModule,
   ],
   controllers: [ExamsController],
   providers: [ExamsService, SessionScoreBackfillService],
