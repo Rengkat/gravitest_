@@ -123,6 +123,8 @@ export interface ProfessionalLevel {
   formats: ProfessionalFormat[];
   note: string;
   subjectsKey?: string;
+  // The real paper's size, pre-filled when the level is picked (student can still change it)
+  defaults?: { numQuestions: number; timeLimit: number };
 }
 
 export const PROFESSIONAL_EXAMS: {
@@ -515,6 +517,25 @@ export const PROFESSIONAL_EXAMS: {
     ],
   },
   {
+    id: "TRCN" as const,
+    name: "TRCN",
+    icon: GraduationCap,
+    color: "#15803d",
+    bg: "from-green-700 to-emerald-600",
+    description: "Teachers Registration Council of Nigeria",
+    field: "Teaching",
+    levels: [
+      {
+        id: "PQE",
+        label: "PQE",
+        formats: ["MCQ"],
+        note: "Professional Qualifying Exam (all categories A-D): 60 CBT questions in 60 minutes, 12 each on Pedagogy, Literacy, Numeracy, ICT and Safeguarding",
+        subjectsKey: "TRCN_PQE",
+        defaults: { numQuestions: 60, timeLimit: 60 },
+      },
+    ],
+  },
+  {
     id: "ICEN" as const,
     name: "ICEN",
     icon: TrendingUp,
@@ -863,6 +884,7 @@ export const SUBJECTS: Record<string, string[]> = {
     "Leadership and Executive Development",
     "Research Methods and Project",
   ]),
+  TRCN_PQE: validated(["Pedagogy", "Literacy", "Numeracy", "ICT", "Safeguarding"]),
   NIESV_FOUNDATION: validated([
     "Land Law and Administration",
     "Building Construction and Technology",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -18,11 +18,14 @@ import {
   Lightbulb,
   Users,
 } from "lucide-react";
-import { ExamType, Subject, TimeRange } from "@/types/performance";
+import { TimeRange } from "@/types/performance";
+import { PERFORMANCE_EXAM_GROUPS, subjectOptionsForExam } from "@/lib/constants/performance-filters";
 import {
   PerformanceFilterContext,
   TIME_RANGE_TO_DAYS,
 } from "./context/PerformanceFilterContext";
+import { extractErrorMessage } from "@/lib/api/client";
+import { examDisplay, formatSubject } from "@/lib/constants/performance-filters";
 import * as studentsApi from "@/lib/api/students";
 
 const TABS = [
@@ -46,59 +49,99 @@ function toCSV(rows: (string | number)[][]): string {
 export default function PerformanceLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [timeRange, setTimeRange] = useState<TimeRange>("month");
-  // Selected but not yet wired to a specific endpoint filter — see the
-  // context file for why these stay local UI state for now.
-  const [selectedExam, setSelectedExam] = useState<ExamType>("all");
-  const [selectedSubject, setSelectedSubject] = useState<Subject>("all");
+  // Filtered on the client within the loaded data — see PerformanceFilterContext.
+  const [selectedExam, setSelectedExam] = useState("all");
+  const [selectedSubject, setSelectedSubject] = useState("all");
+  const subjectOptions = subjectOptionsForExam(selectedExam);
+  const [data, setData] = useState<studentsApi.StudentPerformance | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const reload = useCallback(() => setReloadKey((k) => k + 1), []);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const reportRef = useRef<HTMLDivElement>(null);
 
-  async function exportToCSV() {
+  // Exports exactly what is on screen: the loaded data for the current time range, exam and subject.
+  function exportToCSV() {
     setShowExportMenu(false);
+    if (!data) return;
     setExporting(true);
     try {
-      const perf = await studentsApi.getMyPerformance(TIME_RANGE_TO_DAYS[timeRange]);
+      const { overall } = data;
       const rows: (string | number)[][] = [
         ["Gravitest Performance Report"],
         [`Generated: ${new Date().toLocaleString()}`],
+        ["Time range", timeRange],
+        ["Exam", selectedExam === "all" ? "All exams" : examDisplay(selectedExam)],
+        ["Subject", selectedSubject === "all" ? "All subjects" : formatSubject(selectedSubject)],
         [],
         ["OVERALL"],
-        ["Average Score", `${perf.overall.averageScore}%`],
-        ["Total Questions", perf.overall.totalQuestions],
-        ["Correct Answers", perf.overall.correctAnswers],
-        ["Accuracy Rate", `${perf.overall.accuracyRate}%`],
-        ["Study Time (min)", perf.overall.totalTimeSpentMinutes],
-        ["Current Streak", perf.overall.streak],
-        ["Best Streak", perf.overall.bestStreak],
+        ["Sessions", overall.totalExams],
+        ["Average Score", `${overall.averageScore}%`],
+        ["Best Score", overall.bestScore === null ? "-" : `${overall.bestScore}%`],
+        ["Worst Score", overall.worstScore === null ? "-" : `${overall.worstScore}%`],
+        ["Total Questions", overall.totalQuestions],
+        ["Correct Answers", overall.correctAnswers],
+        ["Accuracy Rate", `${overall.accuracyRate}%`],
+        ["Study Time (min)", overall.totalTimeSpentMinutes],
+        ["Current Streak", overall.streak],
+        ["Best Streak", overall.bestStreak],
         [],
-        ["SUBJECT PERFORMANCE"],
-        ["Subject", "Score", "Questions", "Correct", "Time (min)"],
-        ...perf.subjectPerformance.map((s) => [
-          s.subject,
+        ["BY EXAM"],
+        ["Exam", "Sessions", "Average", "Best", "Worst", "Accuracy", "Time (min)"],
+        ...data.examPerformance.map((e) => [
+          examDisplay(e.examType),
+          e.examsTaken,
+          `${e.averageScore}%`,
+          `${e.bestScore}%`,
+          `${e.worstScore}%`,
+          `${e.accuracy}%`,
+          e.timeSpent,
+        ]),
+        [],
+        ["BY SUBJECT"],
+        ["Subject", "Score", "Questions", "Correct", "Accuracy", "Time (min)"],
+        ...data.subjectPerformance.map((s) => [
+          formatSubject(s.subject),
           `${s.score}%`,
           s.questionsAttempted,
           s.correctAnswers,
+          `${s.accuracy}%`,
           s.timeSpent,
         ]),
         [],
+        ["BY TOPIC"],
+        ["Topic", "Subject", "Score", "Questions", "Correct"],
+        ...data.topicMastery.map((t) => [
+          t.topic,
+          t.subject ? formatSubject(t.subject) : "",
+          `${t.score}%`,
+          t.questionsAttempted,
+          t.correctAnswers,
+        ]),
+        [],
         ["RECENT ACTIVITY"],
-        ["Date", "Exam Type", "Subject", "Score", "Time (min)"],
-        ...perf.recentActivity.map((a) => [a.date, a.examType, a.subject, `${a.score}%`, a.timeSpent]),
+        ["Date", "Exam", "Subject", "Mode", "Score", "Time (min)"],
+        ...data.recentActivity.map((a) => [
+          a.date,
+          examDisplay(a.examType),
+          a.subjects.map(formatSubject).join(" / "),
+          a.mode ?? "",
+          `${a.score}%`,
+          a.timeSpent,
+        ]),
       ];
       const blob = new Blob([toCSV(rows)], { type: "text/csv" });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `Gravitest-performance-${Date.now()}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      const el = document.createElement("a");
+      el.href = url;
+      el.download = `Gravitest-performance-${Date.now()}.csv`;
+      document.body.appendChild(el);
+      el.click();
+      document.body.removeChild(el);
       URL.revokeObjectURL(url);
-    } catch {
-      // Silent — the export button staying idle is feedback enough here;
-      // a toast system isn't wired into this page.
     } finally {
       setExporting(false);
     }
@@ -111,8 +154,26 @@ export default function PerformanceLayout({ children }: { children: React.ReactN
 
   const days = TIME_RANGE_TO_DAYS[timeRange];
 
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    studentsApi
+      .getMyPerformance(days, {
+        examType: selectedExam === "all" ? undefined : selectedExam,
+        subject: selectedSubject === "all" ? undefined : selectedSubject,
+      })
+      .then((res) => !cancelled && setData(res))
+      .catch((err) => !cancelled && setError(extractErrorMessage(err)))
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [days, selectedExam, selectedSubject, reloadKey]);
+
   return (
-    <PerformanceFilterContext.Provider value={{ timeRange, days }}>
+    <PerformanceFilterContext.Provider
+      value={{ timeRange, days, exam: selectedExam, subject: selectedSubject, data, loading, error, reload }}>
       <div
         className={`min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50/30 to-purple-50/20 ${
           isFullscreen ? "fixed inset-0 z-50 overflow-auto bg-white" : ""
@@ -193,14 +254,21 @@ export default function PerformanceLayout({ children }: { children: React.ReactN
                 <select
                   title="select exam"
                   value={selectedExam}
-                  onChange={(e) => setSelectedExam(e.target.value as ExamType)}
+                  onChange={(e) => {
+                    setSelectedExam(e.target.value);
+                    setSelectedSubject("all"); // the old subject may not exist in the new exam
+                  }}
                   className="w-full px-3 py-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
                   <option value="all">All Exams</option>
-                  <option value="jamb">JAMB</option>
-                  <option value="waec">WAEC</option>
-                  <option value="neco">NECO</option>
-                  <option value="nabteb">NABTEB</option>
-                  <option value="professional">Professional</option>
+                  {PERFORMANCE_EXAM_GROUPS.map((g) => (
+                    <optgroup key={g.label} label={g.label}>
+                      {g.options.map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
                 </select>
               </div>
               <div className="flex-1 min-w-[150px]">
@@ -208,21 +276,20 @@ export default function PerformanceLayout({ children }: { children: React.ReactN
                 <select
                   title="select subject"
                   value={selectedSubject}
-                  onChange={(e) => setSelectedSubject(e.target.value as Subject)}
+                  onChange={(e) => setSelectedSubject(e.target.value)}
                   className="w-full px-3 py-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
                   <option value="all">All Subjects</option>
-                  <option value="mathematics">Mathematics</option>
-                  <option value="english">English</option>
-                  <option value="physics">Physics</option>
-                  <option value="chemistry">Chemistry</option>
-                  <option value="biology">Biology</option>
-                  <option value="economics">Economics</option>
+                  {subjectOptions.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
             <p className="text-xs text-gray-400 mt-3">
-              Exam type and subject filters apply within the Exams tab's session list — the charts
-              here reflect the selected time range across all your activity.
+              The time range, exam and subject filters apply to every tab. The study heatmap and streak
+              always show your overall activity.
             </p>
           </div>
 

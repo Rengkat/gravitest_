@@ -69,6 +69,7 @@ const EXAM_LABELS: Record<string, string> = {
   wacs: "WACS",
   wacp: "WACP",
   coren: "COREN",
+  trcn: "TRCN",
   all: "All",
 };
 

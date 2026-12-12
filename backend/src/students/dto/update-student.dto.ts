@@ -176,6 +176,25 @@ export class ActivityQueryDto {
   days?: number = 90; // default: last 90 days for heatmap
 }
 
+// ─── Performance dashboard query ──────────────────────────────────────────────
+
+export class PerformanceQueryDto {
+  @IsOptional()
+  @IsInt()
+  @IsPositive()
+  @Type(() => Number)
+  days?: number = 90;
+
+  // Narrow every number on the dashboard to one exam and/or one subject
+  @IsOptional()
+  @IsString()
+  examType?: string;
+
+  @IsOptional()
+  @IsString()
+  subject?: string;
+}
+
 // ─── Exam session filters (for student's own session history) ─────────────────
 
 export class SessionHistoryFiltersDto extends PaginationDto {

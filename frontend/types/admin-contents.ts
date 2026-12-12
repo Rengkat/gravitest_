@@ -46,7 +46,8 @@ export type ProfessionalExam =
   | "npmcn"
   | "wacs"
   | "wacp"
-  | "coren";
+  | "coren"
+  | "trcn";
 
 export type ExamTarget = SecondaryExam | ProfessionalExam | "all";
 

@@ -38,7 +38,8 @@ export type LeaderboardExamType =
   | "npmcn"
   | "wacs"
   | "wacp"
-  | "coren";
+  | "coren"
+  | "trcn";
 
 export const EXAM_TYPE_LABELS: Record<LeaderboardExamType, string> = {
   jamb: "JAMB UTME",
@@ -68,6 +69,7 @@ export const EXAM_TYPE_LABELS: Record<LeaderboardExamType, string> = {
   wacs: "WACS",
   wacp: "WACP",
   coren: "COREN",
+  trcn: "TRCN",
 };
 
 export type LeaderboardScope = "general" | "category" | "exam_type";

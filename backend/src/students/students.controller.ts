@@ -17,6 +17,7 @@ import {
   ActivityQueryDto,
   AdminUpdateStudentDto,
   AwardXpDto,
+  PerformanceQueryDto,
   RecordActivityDto,
   SessionHistoryFiltersDto,
   StudentFiltersDto,
@@ -186,12 +187,25 @@ export class StudentsController {
     summary: "Get the current student's own performance analytics",
   })
   @ApiQuery({ name: 'days', required: false, example: 90 })
+  @ApiQuery({
+    name: 'examType',
+    required: false,
+    description: 'Only this exam (e.g. jamb, ican, trcn)',
+  })
+  @ApiQuery({
+    name: 'subject',
+    required: false,
+    description: 'Only this subject (e.g. mathematics, pedagogy)',
+  })
   async getMyPerformance(
     @UserId() userId: string,
-    @Query('days', new ParseIntPipe({ optional: true })) days?: number,
+    @Query() query: PerformanceQueryDto,
   ) {
     const profile = await this.studentsService.findByUserId(userId);
-    return this.studentsService.getPerformance(profile.id, days ?? 90);
+    return this.studentsService.getPerformance(profile.id, query.days ?? 90, {
+      examType: query.examType || undefined,
+      subject: query.subject || undefined,
+    });
   }
 
   @Get('me/activity')

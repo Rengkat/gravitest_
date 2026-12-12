@@ -149,6 +149,13 @@ export const SUBJECT_LABEL_TO_ENUM: Record<string, Subject> = {
   "Facilities Management": Subject.FACILITIES_MANAGEMENT,
   "Dispute Resolution and Arbitration": Subject.DISPUTE_RESOLUTION_AND_ARBITRATION,
   "Real Estate Finance and Investment": Subject.REAL_ESTATE_FINANCE,
+
+  // ── TRCN — PQE ──
+  Pedagogy: Subject.PEDAGOGY,
+  Literacy: Subject.LITERACY,
+  Numeracy: Subject.NUMERACY,
+  ICT: Subject.ICT,
+  Safeguarding: Subject.SAFEGUARDING,
 };
 
 // Reverse map — enum value → display label (uses first registered label per enum)

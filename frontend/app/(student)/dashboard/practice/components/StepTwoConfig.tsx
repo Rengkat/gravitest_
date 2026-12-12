@@ -123,6 +123,7 @@ export default function StepTwoConfig({
                 onUpdateConfig({
                   professionalLevel: level.id,
                   subject: undefined,
+                  ...(level.defaults ?? {}),
                   // keep the current format if the new level allows it
                   questionType:
                     config.questionType && types.includes(config.questionType)

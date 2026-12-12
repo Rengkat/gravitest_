@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { LeaderboardEntry } from './types/students.types';
+import { buildPerformance, PerfFilters } from './utils/performance.util';
 import { StudentProfile } from './entities/student-profile.entity';
 import { WeakTopic } from './entities/weak-topic.entity';
 import { ExamSession } from './entities/exam-session.entity';
@@ -28,6 +29,7 @@ import {
 import { PaginationProvider } from 'src/common/pagination/pagination.provider';
 import { PaginatedResult } from 'src/common/pagination/pagination.interface';
 import {
+  SessionStatus,
   StreakStatus,
   SubscriptionStatus,
   SubscriptionTier,
@@ -218,18 +220,27 @@ export class StudentsService {
   async getPerformance(
     profileId: string,
     days = 90,
+    filters: PerfFilters = {},
   ): Promise<StudentPerformance> {
-    const profile = await this.findByProfileId(profileId); // 404 guard, and source for cached per-subject/per-exam stats
+    const profile = await this.findByProfileId(profileId); // 404 guard, and source of the streak numbers
 
-    const since = new Date();
-    since.setDate(since.getDate() - days);
+    const now = new Date();
+    const dayMs = 24 * 60 * 60 * 1000;
+    const since = new Date(now.getTime() - days * dayMs);
+    // Also load the window before this one, so trends can compare against it.
+    const loadFrom = new Date(now.getTime() - 2 * days * dayMs);
 
-    const [sessions, activities, masteryHistory] = await Promise.all([
-      this.sessionRepo.find({
-        where: { studentProfileId: profileId },
-        order: { createdAt: 'DESC' },
-        take: 100,
-      }),
+    const [sessions, activities] = await Promise.all([
+      this.sessionRepo
+        .createQueryBuilder('s')
+        .where('s.studentProfileId = :profileId', { profileId })
+        .andWhere('s.status IN (:...done)', {
+          done: [SessionStatus.SUBMITTED, SessionStatus.TIMED_OUT],
+        })
+        .andWhere('s.createdAt >= :loadFrom', { loadFrom })
+        .orderBy('s.createdAt', 'DESC')
+        .take(5000)
+        .getMany(),
       this.activityRepo
         .createQueryBuilder('a')
         .where('a.studentProfileId = :profileId', { profileId })
@@ -238,103 +249,21 @@ export class StudentsService {
         })
         .orderBy('a.date', 'ASC')
         .getMany(),
-      this.masteryRepo.find({
-        where: { studentProfile: { id: profileId } },
-        order: { recordedAt: 'DESC' },
-        take: 200,
-      }),
     ]);
 
-    const completedSessions = sessions.filter((s) => s.isCompleted);
-    const totalQuestions = completedSessions.reduce(
-      (a, s) => a + s.totalQuestions,
-      0,
-    );
-    const correctAnswers = completedSessions.reduce(
-      (a, s) => a + s.questionsCorrect,
-      0,
-    );
-    const totalTimeSpentMinutes = Math.round(
-      completedSessions.reduce((a, s) => a + s.timeSpentSeconds, 0) / 60,
-    );
-    const averageScore =
-      completedSessions.length > 0
-        ? completedSessions.reduce((a, s) => a + s.percentage, 0) /
-          completedSessions.length
-        : 0;
-
-    // ── Subject performance from cached profile jsonb ──
-    // (cache is kept current by recordActivity + updateProfileCaches)
-
-    // ── Weekly trend from study activities ──
-    const weeklyTrend = this.buildWeeklyTrend(activities);
-
-    // ── Study heatmap (last `days` days) ──
-    const studyHeatmap = this.buildHeatmap(activities, days);
-
-    // ── Recent activity from sessions ──
-    const recentActivity = completedSessions.slice(0, 20).map((s) => ({
-      date: s.createdAt.toISOString().split('T')[0],
-      examType: s.examType ?? 'custom_exam',
-      subject: (s.subjects?.[0] as string) ?? '',
-      score: Math.round(s.percentage),
-      timeSpent: Math.round(s.timeSpentSeconds / 60),
-      questionsCorrect: s.questionsCorrect,
-      totalQuestions: s.totalQuestions,
-    }));
-
-    // ── Topic mastery from history ──
-    const topicMastery = this.buildTopicMastery(masteryHistory);
+    // Every number below comes from the sessions in the chosen window (and the exam / subject
+    // filters), so the cards, charts and breakdowns on the dashboard always agree.
+    const result = buildPerformance(sessions, days, filters, now);
 
     return {
+      ...result,
       overall: {
-        averageScore: Math.round(averageScore),
-        totalQuestions,
-        correctAnswers,
-        accuracyRate:
-          totalQuestions > 0
-            ? Math.round((correctAnswers / totalQuestions) * 100)
-            : 0,
-        totalTimeSpentMinutes,
+        ...result.overall,
         streak: this.effectiveStreak(profile),
         bestStreak: profile.longestStreak,
-        improvement: this.calcImprovement(completedSessions),
       },
-      // Built from the profile's per-subject/per-exam jsonb caches (kept
-      // current by recordActivity + updateProfileCaches) rather than
-      // computed here — these used to be hardcoded to empty arrays.
-      // Note: `averageScore` per subject is the student's own score, not
-      // a platform-wide average — there's no cross-student aggregate
-      // tracked anywhere yet, so this doesn't fabricate one. `trend` is
-      // 0 for the same reason: no historical snapshot of past averages
-      // is retained to diff against.
-      subjectPerformance: Object.entries(profile.subjectPerformance ?? {}).map(
-        ([subject, s]) => ({
-          subject,
-          score: Math.round(s.averageScore),
-          averageScore: Math.round(s.averageScore),
-          masteryLevel: this.scoreToMastery(s.averageScore),
-          questionsAttempted: s.questionsAttempted,
-          correctAnswers: s.questionsCorrect,
-          timeSpent: s.totalMinutes,
-          trend: 0,
-        }),
-      ),
-      topicMastery,
-      weeklyTrend,
-      examPerformance: Object.entries(profile.examPerformance ?? {}).map(
-        ([examType, e]) => ({
-          examType,
-          examsTaken: e.examsTaken,
-          bestScore: Math.round(e.bestScore),
-          worstScore: Math.round(e.worstScore),
-          averageScore: Math.round(e.averageScore),
-          trend: 0,
-          lastAttemptAt: e.lastAttemptAt,
-        }),
-      ),
-      studyHeatmap,
-      recentActivity,
+      // The study heatmap is about how often the student studied, so it ignores exam / subject filters.
+      studyHeatmap: this.buildHeatmap(activities, Math.min(days, 365)),
     };
   }
 
@@ -1068,34 +997,6 @@ export class StudentsService {
     await manager.save(profile);
   }
 
-  private buildWeeklyTrend(activities: StudyActivity[]) {
-    const weeks: Record<
-      string,
-      { score: number; count: number; questions: number; minutes: number }
-    > = {};
-
-    for (const a of activities) {
-      const date = new Date(a.date);
-      const weekStart = new Date(date);
-      weekStart.setDate(date.getDate() - date.getDay());
-      const key = weekStart.toISOString().split('T')[0];
-
-      if (!weeks[key])
-        weeks[key] = { score: 0, count: 0, questions: 0, minutes: 0 };
-      weeks[key].score += a.averageScore;
-      weeks[key].count += 1;
-      weeks[key].questions += a.questionsAttempted;
-      weeks[key].minutes += a.minutesStudied;
-    }
-
-    return Object.entries(weeks).map(([week, v]) => ({
-      week,
-      score: v.count > 0 ? Math.round(v.score / v.count) : 0,
-      questionsAttempted: v.questions,
-      minutesStudied: v.minutes,
-    }));
-  }
-
   private buildHeatmap(activities: StudyActivity[], days: number) {
     const map: Record<string, { count: number; minutesStudied: number }> = {};
     for (const a of activities) {
@@ -1118,44 +1019,6 @@ export class StudentsService {
       });
     }
     return result;
-  }
-
-  private buildTopicMastery(history: TopicMasteryHistory[]) {
-    const latest: Record<string, TopicMasteryHistory> = {};
-    for (const h of history) {
-      const key = `${h.subject}::${h.topic}`;
-      if (!latest[key]) latest[key] = h; // already sorted DESC
-    }
-
-    return Object.values(latest).map((h) => ({
-      subject: h.subject as string,
-      topic: h.topic,
-      score: h.masteryScore,
-      masteryLevel: this.scoreToMastery(h.masteryScore),
-      questionsAttempted: 0, // not stored in history — enriched via weak topics if needed
-      improvement: 0,
-    }));
-  }
-
-  private scoreToMastery(
-    score: number,
-  ): 'beginner' | 'intermediate' | 'advanced' | 'expert' {
-    if (score >= 85) return 'expert';
-    if (score >= 70) return 'advanced';
-    if (score >= 50) return 'intermediate';
-    return 'beginner';
-  }
-
-  private calcImprovement(sessions: ExamSession[]): number {
-    if (sessions.length < 2) return 0;
-    const recent = sessions.slice(0, Math.ceil(sessions.length / 2));
-    const older = sessions.slice(Math.ceil(sessions.length / 2));
-    const recentAvg =
-      recent.reduce((a, s) => a + s.percentage, 0) / recent.length;
-    const olderAvg = older.reduce((a, s) => a + s.percentage, 0) / older.length;
-    return olderAvg > 0
-      ? Math.round(((recentAvg - olderAvg) / olderAvg) * 100)
-      : 0;
   }
 
   // ─── USAGE STATS (for the Billing "This Billing Period" card) ──────────

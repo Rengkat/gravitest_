@@ -243,6 +243,16 @@ const PROFESSIONAL_BODIES: Partial<
       'Combine technical fundamentals with the professional practice side: the COREN Act and code of ' +
       'conduct, safety and liability, and report writing. Show full working and units for calculations.',
   },
+  [ExamType.TRCN]: {
+    name: 'TRCN',
+    full: 'Teachers Registration Council of Nigeria',
+    domain:
+      'teaching practice and the Professional Qualifying Examination (PQE): pedagogy, literacy, numeracy, ICT and safeguarding',
+    extra:
+      'The PQE is a 60-question, 60-minute CBT with 12 questions in each of five areas. Keep explanations short ' +
+      'and exam-focused: name the theorist or principle, say why the best option is right, and why the others are not. ' +
+      'Tie ethics and safeguarding answers to the TRCN code of conduct and child-protection practice in Nigerian schools.',
+  },
 };
 
 function professionalProfile(examType: ExamType): ExamProfile | null {

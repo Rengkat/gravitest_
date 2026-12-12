@@ -33,7 +33,8 @@ export type ExamType =
   | "npmcn"
   | "wacs"
   | "wacp"
-  | "coren";
+  | "coren"
+  | "trcn";
 
 export type ExamCategoryId = "secondary" | "professional";
 

@@ -171,6 +171,7 @@ export const PROFESSIONAL_EXAMS: Record<string, { label: string; color: string }
   npmcn: { label: "NPMCN", color: "#dc2626" },
   wacs: { label: "WACS", color: "#4338ca" },
   wacp: { label: "WACP", color: "#0e7490" },
+  trcn: { label: "TRCN", color: "#15803d" },
   coren: { label: "COREN", color: "#a16207" },
 };
 

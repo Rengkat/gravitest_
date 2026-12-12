@@ -38,6 +38,7 @@ const EXAM_LABELS: Record<string, string> = {
   wacs: "WACS",
   wacp: "WACP",
   coren: "COREN",
+  trcn: "TRCN",
 };
 
 const PROFESSIONAL_EXAMS = new Set([
@@ -60,6 +61,7 @@ const PROFESSIONAL_EXAMS = new Set([
   "wacs",
   "wacp",
   "coren",
+  "trcn",
 ]);
 
 /**

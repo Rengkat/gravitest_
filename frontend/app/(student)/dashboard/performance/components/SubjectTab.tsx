@@ -1,106 +1,102 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Clock, Target, Layers } from "lucide-react";
+import { Bar, BarChart as RechartsBarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { getMasteryColor, getScoreColor } from "@/lib/constants/subjectTab-helper";
-import { Loader2, AlertTriangle } from "lucide-react";
-import * as studentsApi from "@/lib/api/students";
-import { extractErrorMessage } from "@/lib/api/client";
-import { usePerformanceFilter } from "../context/PerformanceFilterContext";
+import { formatSubject } from "@/lib/constants/performance-filters";
+import { Delta, EmptyCard, PerfGate, ScoreBar, SectionCard, formatMinutes, useEmptyHint } from "./performance-ui";
 
 const SubjectTab = () => {
-  const { days } = usePerformanceFilter();
-  const [subjects, setSubjects] = useState<studentsApi.StudentPerformance["subjectPerformance"]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setLoading(true);
-    setError(null);
-    studentsApi
-      .getMyPerformance(days)
-      .then((data) => setSubjects(data.subjectPerformance))
-      .catch((err) => setError(extractErrorMessage(err)))
-      .finally(() => setLoading(false));
-  }, [days]);
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-24">
-        <Loader2 size={28} className="animate-spin text-blue-600" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="bg-white rounded-2xl shadow-lg p-8 text-center">
-        <AlertTriangle size={28} className="mx-auto mb-3 text-red-400" />
-        <p className="text-gray-600">Couldn&apos;t load subject data ({error}).</p>
-      </div>
-    );
-  }
-
-  if (subjects.length === 0) {
-    return (
-      <div className="bg-white rounded-2xl shadow-lg p-8 text-center text-gray-500 text-sm">
-        No subject data yet — complete a few practice sessions to see a breakdown here.
-      </div>
-    );
-  }
+  const emptyHint = useEmptyHint();
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {subjects.map((subject, idx) => (
-          <div key={idx} className="bg-white rounded-2xl shadow-lg p-6 hover:shadow-xl transition-all">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-800 capitalize">{subject.subject}</h3>
-              <div
-                className={`px-3 py-1 rounded-full text-xs font-semibold ${getMasteryColor(subject.masteryLevel)}`}>
-                {subject.masteryLevel.toUpperCase()}
-              </div>
-            </div>
-            <div className="mb-4">
-              <div className="flex justify-between text-sm mb-1">
-                <span className="text-gray-600">Performance Score</span>
-                <span className={`font-semibold ${getScoreColor(subject.score)}`}>{subject.score}%</span>
-              </div>
-              <div className="w-full bg-gray-200 rounded-full h-2">
-                <div
-                  className="bg-blue-600 h-2 rounded-full transition-all duration-1000"
-                  style={{ width: `${subject.score}%` }}
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4 text-sm">
-              <div>
-                <p className="text-gray-500">Questions</p>
-                <p className="font-semibold text-gray-800">{subject.questionsAttempted}</p>
-              </div>
-              <div>
-                <p className="text-gray-500">Correct</p>
-                <p className="font-semibold text-gray-800">{subject.correctAnswers}</p>
-              </div>
-              <div>
-                <p className="text-gray-500">Time Spent</p>
-                <p className="font-semibold text-gray-800">
-                  {Math.floor(subject.timeSpent / 60)}h {subject.timeSpent % 60}m
-                </p>
-              </div>
-              <div>
-                <p className="text-gray-500">Accuracy</p>
-                <p className="font-semibold text-gray-800">
-                  {subject.questionsAttempted > 0
-                    ? Math.round((subject.correctAnswers / subject.questionsAttempted) * 100)
-                    : 0}
-                  %
-                </p>
-              </div>
+    <PerfGate>
+      {(data) => {
+        const subjects = [...data.subjectPerformance].sort((a, b) => b.score - a.score);
+        if (subjects.length === 0) return <EmptyCard>{emptyHint}</EmptyCard>;
+
+        const chartData = subjects.map((s) => ({ name: formatSubject(s.subject), score: s.score }));
+
+        return (
+          <div className="space-y-6">
+            {subjects.length > 1 && (
+              <SectionCard title="Subjects Compared" subtitle="Average score per subject in the selected period">
+                <ResponsiveContainer width="100%" height={Math.max(220, subjects.length * 36)}>
+                  <RechartsBarChart data={chartData} layout="vertical" margin={{ left: 16 }}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis type="number" domain={[0, 100]} />
+                    <YAxis type="category" dataKey="name" width={130} tick={{ fontSize: 12 }} />
+                    <Tooltip />
+                    <Bar dataKey="score" name="Average score (%)" fill="#3B82F6" radius={[0, 4, 4, 0]} />
+                  </RechartsBarChart>
+                </ResponsiveContainer>
+              </SectionCard>
+            )}
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {subjects.map((s) => (
+                <div key={s.subject} className="bg-white rounded-2xl shadow-lg p-6 hover:shadow-xl transition-all">
+                  <div className="flex items-start justify-between mb-4 gap-2">
+                    <div>
+                      <h3 className="text-lg font-semibold text-gray-800">{formatSubject(s.subject)}</h3>
+                      <div className="mt-1">
+                        <Delta value={s.trend} />
+                      </div>
+                    </div>
+                    <span
+                      className={`px-3 py-1 rounded-full text-xs font-semibold ${getMasteryColor(s.masteryLevel)}`}>
+                      {s.masteryLevel.toUpperCase()}
+                    </span>
+                  </div>
+
+                  <div className="mb-4">
+                    <div className="flex justify-between text-sm mb-1">
+                      <span className="text-gray-600">Average score</span>
+                      <span className={`font-semibold ${getScoreColor(s.score)}`}>{s.score}%</span>
+                    </div>
+                    <ScoreBar score={s.score} />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <p className="text-gray-500">Questions answered</p>
+                      <p className="font-semibold text-gray-800">{s.questionsAttempted}</p>
+                    </div>
+                    <div>
+                      <p className="text-gray-500">Correct</p>
+                      <p className="font-semibold text-gray-800">
+                        {s.correctAnswers} <span className="text-gray-400 font-normal">({s.accuracy}%)</span>
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Layers size={14} className="text-gray-400" />
+                      <div>
+                        <p className="text-gray-500">Sessions</p>
+                        <p className="font-semibold text-gray-800">{s.sessions}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Target size={14} className="text-gray-400" />
+                      <div>
+                        <p className="text-gray-500">Best score</p>
+                        <p className="font-semibold text-green-600">{s.bestScore}%</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 col-span-2">
+                      <Clock size={14} className="text-gray-400" />
+                      <div>
+                        <p className="text-gray-500">Time spent</p>
+                        <p className="font-semibold text-gray-800">{formatMinutes(s.timeSpent)}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
-        ))}
-      </div>
-    </div>
+        );
+      }}
+    </PerfGate>
   );
 };
 

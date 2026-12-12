@@ -27,7 +27,8 @@ export type ProfessionalExam =
   | "NPMCN"
   | "WACS"
   | "WACP"
-  | "COREN";
+  | "COREN"
+  | "TRCN";
 
 // School (internal) vs private (external) candidate — only WAEC, NECO,
 // NABTEB, BECE and Junior NECO actually register candidates this way.

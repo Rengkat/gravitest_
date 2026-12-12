@@ -57,7 +57,7 @@ export function toBackendSubject(subject: SubjectCategory): string | undefined {
 }
 
 // Exam codes are identical strings on both sides (jamb/waec/neco/nabteb/
-// bece/junior_neco/ican/nmcn/cipm/nim/niesv/cibn/nse/icen/niqs/arcon/mlscn/pcn/cis/nls/mdcn/npmcn/wacs/wacp/coren) so no mapping table needed —
+// bece/junior_neco/ican/nmcn/cipm/nim/niesv/cibn/nse/icen/niqs/arcon/mlscn/pcn/cis/nls/mdcn/npmcn/wacs/wacp/coren/trcn) so no mapping table needed —
 // just pass the value through, and drop "all".
 export function toBackendExamTypes(examTarget: string): string[] {
   return examTarget && examTarget !== "all" ? [examTarget] : [];

@@ -1,6 +1,7 @@
 import { StudentProfile } from '../entities/student-profile.entity';
 import { ExamSession } from '../entities/exam-session.entity';
 import { WeakTopic } from '../entities/weak-topic.entity';
+import type { PerformanceResult } from '../utils/performance.util';
 
 // ─── Overview / Dashboard ──────────────────────────────────────────────────────
 
@@ -30,65 +31,19 @@ export interface StudentOverview {
 
 // ─── Performance / Analytics ───────────────────────────────────────────────────
 
-export interface StudentPerformance {
-  overall: {
-    averageScore: number;
-    totalQuestions: number;
-    correctAnswers: number;
-    accuracyRate: number;
-    totalTimeSpentMinutes: number;
+// Built by buildPerformance() (utils/performance.util.ts) from the sessions in the chosen time window and
+// exam / subject filters, plus the streak numbers and study heatmap added by the service.
+export type StudentPerformance = Omit<PerformanceResult, 'overall'> & {
+  overall: PerformanceResult['overall'] & {
     streak: number;
     bestStreak: number;
-    improvement: number; // % change vs previous period
   };
-  subjectPerformance: {
-    subject: string;
-    score: number;
-    averageScore: number; // platform average for comparison
-    masteryLevel: 'beginner' | 'intermediate' | 'advanced' | 'expert';
-    questionsAttempted: number;
-    correctAnswers: number;
-    timeSpent: number; // minutes
-    trend: number; // % change
-  }[];
-  topicMastery: {
-    subject: string;
-    topic: string;
-    score: number;
-    masteryLevel: 'beginner' | 'intermediate' | 'advanced' | 'expert';
-    questionsAttempted: number;
-    improvement: number;
-  }[];
-  weeklyTrend: {
-    week: string;
-    score: number;
-    questionsAttempted: number;
-    minutesStudied: number;
-  }[];
-  examPerformance: {
-    examType: string;
-    examsTaken: number;
-    bestScore: number;
-    worstScore: number;
-    averageScore: number;
-    trend: number; // % change — 0 until historical snapshots are retained
-    lastAttemptAt: string;
-  }[];
   studyHeatmap: {
     date: string;
     count: number; // sessions that day
     minutesStudied: number;
   }[];
-  recentActivity: {
-    date: string;
-    examType: string;
-    subject: string;
-    score: number;
-    timeSpent: number;
-    questionsCorrect: number;
-    totalQuestions: number;
-  }[];
-}
+};
 
 // ─── Streak info ───────────────────────────────────────────────────────────────
 

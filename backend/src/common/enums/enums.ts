@@ -188,6 +188,7 @@ export enum ExamType {
   WACS = 'wacs',
   WACP = 'wacp',
   COREN = 'coren',
+  TRCN = 'trcn',
 }
 
 export enum ExamMode {
@@ -638,6 +639,13 @@ export enum Subject {
   // ── Professional Exams: COREN (engineering registration) ──
   ENGINEERING_ETHICS_AND_PRACTICE = 'engineering_ethics_and_practice',
   ENGINEERING_MANAGEMENT = 'engineering_management',
+
+  // ── Professional Exams: TRCN (teacher registration PQE) ──
+  PEDAGOGY = 'pedagogy',
+  LITERACY = 'literacy',
+  NUMERACY = 'numeracy',
+  ICT = 'ict',
+  SAFEGUARDING = 'safeguarding',
 
   // ── Advanced & Specialized ──
   STATISTICS = 'statistics',

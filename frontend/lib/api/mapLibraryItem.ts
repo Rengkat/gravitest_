@@ -25,7 +25,7 @@ function mapExamType(examTypes: string[]): ExamType {
   const known: ExamType[] = ["jamb", "waec", "neco", "nabteb"];
   const match = examTypes.find((e) => known.includes(e as ExamType));
   if (match) return match as ExamType;
-  const professional = ["ican", "nmcn", "cipm", "nim", "niesv", "cibn", "nse", "icen", "niqs", "arcon", "mlscn", "pcn", "cis", "nls", "mdcn", "npmcn", "wacs", "wacp", "coren"];
+  const professional = ["ican", "nmcn", "cipm", "nim", "niesv", "cibn", "nse", "icen", "niqs", "arcon", "mlscn", "pcn", "cis", "nls", "mdcn", "npmcn", "wacs", "wacp", "coren", "trcn"];
   if (examTypes.some((e) => professional.includes(e))) return "professional";
   return "all";
 }

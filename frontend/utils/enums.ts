@@ -193,6 +193,13 @@ export enum Subject {
   THERMODYNAMICS = "thermodynamics",
   STRUCTURAL_ANALYSIS = "structural_analysis",
   GEOTECHNICAL_ENGINEERING = "geotechnical_engineering",
+
+  // ── Professional Exams: TRCN (teacher registration PQE) ──
+  PEDAGOGY = "pedagogy",
+  LITERACY = "literacy",
+  NUMERACY = "numeracy",
+  ICT = "ict",
+  SAFEGUARDING = "safeguarding",
   ELECTRICAL_CIRCUITS = "electrical_circuits",
   DIGITAL_ELECTRONICS = "digital_electronics",
   CONTROL_ENGINEERING = "control_engineering",
@@ -301,6 +308,7 @@ export enum ExamType {
   WACS = "wacs",
   WACP = "wacp",
   COREN = "coren",
+  TRCN = "trcn",
 }
 
 // School (internal) vs private (external) candidate — only meaningful for

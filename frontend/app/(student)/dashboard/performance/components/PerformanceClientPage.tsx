@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { CheckCircle, Clock, Target, Zap, Calendar, Loader2, AlertTriangle } from "lucide-react";
+import { CheckCircle, Clock, Target, Zap, Calendar, ListChecks, Trophy, TrendingDown } from "lucide-react";
 import {
   Area,
   AreaChart,
+  Bar,
+  BarChart,
   CartesianGrid,
-  Legend,
   PolarAngleAxis,
   PolarGrid,
   PolarRadiusAxis,
@@ -18,106 +18,81 @@ import {
   YAxis,
 } from "recharts";
 import dynamic from "next/dynamic";
-import * as studentsApi from "@/lib/api/students";
-import { extractErrorMessage } from "@/lib/api/client";
-import { usePerformanceFilter } from "../context/PerformanceFilterContext";
+import type { StudentPerformance } from "@/lib/api/students";
+import { examDisplay, formatSubject } from "@/lib/constants/performance-filters";
+import {
+  Delta,
+  EmptyCard,
+  PerfGate,
+  ScoreBar,
+  SectionCard,
+  formatBucket,
+  formatLabel,
+  formatMinutes,
+  modeLabel,
+  useEmptyHint,
+} from "./performance-ui";
 
 const PerformanceDot = dynamic(() => import("./PerformanceDot"), { ssr: false });
 
-const OverviewTab = () => {
-  const { days } = usePerformanceFilter();
-  const [data, setData] = useState<studentsApi.StudentPerformance | null>(null);
-  const [heatmap, setHeatmap] = useState<{ date: string; count: number; minutesStudied: number }[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+function Overview({ data }: { data: StudentPerformance }) {
+  const emptyHint = useEmptyHint();
+  const { overall, weeklyTrend, subjectPerformance, recentActivity, breakdown, filters } = data;
+  const hasSessions = overall.totalExams > 0;
 
-  useEffect(() => {
-    setLoading(true);
-    setError(null);
-    Promise.all([studentsApi.getMyPerformance(days), studentsApi.getMyStudyActivity(Math.min(days, 90))])
-      .then(([perf, activity]) => {
-        setData(perf);
-        setHeatmap(activity);
-      })
-      .catch((err) => setError(extractErrorMessage(err)))
-      .finally(() => setLoading(false));
-  }, [days]);
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-24">
-        <Loader2 size={28} className="animate-spin text-blue-600" />
-      </div>
-    );
-  }
-
-  if (error || !data) {
-    return (
-      <div className="bg-white rounded-2xl shadow-lg p-8 text-center">
-        <AlertTriangle size={28} className="mx-auto mb-3 text-red-400" />
-        <p className="text-gray-600">
-          Couldn&apos;t load your performance data{error ? ` (${error})` : ""}.
-        </p>
-      </div>
-    );
-  }
-
-  const { overall, subjectPerformance, weeklyTrend, recentActivity } = data;
-  const hasSessions = overall.totalQuestions > 0;
+  const subjectChart = subjectPerformance
+    .slice(0, 8)
+    .map((s) => ({ ...s, label: formatSubject(s.subject) }));
+  const trendChart = weeklyTrend.map((t) => ({ ...t, label: formatBucket(t.week, filters.granularity) }));
+  const maxDistribution = Math.max(1, ...breakdown.scoreDistribution.map((b) => b.sessions));
 
   return (
     <div className="space-y-6">
-      {/* KPI Cards */}
+      {/* KPI cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="bg-white rounded-2xl shadow-lg p-6 hover:shadow-xl transition-all">
           <div className="flex items-center justify-between mb-4">
             <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center">
               <Target size={24} className="text-blue-600" />
             </div>
-            <span
-              className={`text-xs font-semibold px-2 py-1 rounded-full ${
-                overall.improvement >= 0 ? "text-green-600 bg-green-100" : "text-red-600 bg-red-100"
-              }`}>
-              {overall.improvement >= 0 ? "+" : ""}
-              {overall.improvement}%
-            </span>
+            <Delta value={hasSessions ? overall.improvement : null} />
           </div>
-          <h3 className="text-2xl font-bold text-gray-800">{overall.averageScore}%</h3>
+          <h3 className="text-2xl font-bold text-gray-800">{hasSessions ? `${overall.averageScore}%` : "-"}</h3>
           <p className="text-gray-600 text-sm">Average Score</p>
-          <div className="mt-2 text-xs text-gray-500">{overall.accuracyRate}% accuracy rate</div>
+          <div className="mt-2 text-xs text-gray-500">
+            {overall.previousAverageScore !== null
+              ? `Previous period: ${overall.previousAverageScore}%`
+              : "Across your sessions in this range"}
+          </div>
         </div>
 
         <div className="bg-white rounded-2xl shadow-lg p-6 hover:shadow-xl transition-all">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center">
-              <CheckCircle size={24} className="text-green-600" />
-            </div>
+          <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center mb-4">
+            <CheckCircle size={24} className="text-green-600" />
           </div>
           <h3 className="text-2xl font-bold text-gray-800">
             {overall.correctAnswers}/{overall.totalQuestions}
           </h3>
           <p className="text-gray-600 text-sm">Correct Answers</p>
-          <div className="mt-2 text-xs text-gray-500">{overall.accuracyRate}% accuracy rate</div>
+          <div className="mt-2 text-xs text-gray-500">{overall.accuracyRate}% accuracy</div>
         </div>
 
         <div className="bg-white rounded-2xl shadow-lg p-6 hover:shadow-xl transition-all">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 rounded-full bg-purple-100 flex items-center justify-center">
-              <Clock size={24} className="text-purple-600" />
-            </div>
+          <div className="w-12 h-12 rounded-full bg-purple-100 flex items-center justify-center mb-4">
+            <Clock size={24} className="text-purple-600" />
           </div>
-          <h3 className="text-2xl font-bold text-gray-800">
-            {Math.floor(overall.totalTimeSpentMinutes / 60)}h
-          </h3>
-          <p className="text-gray-600 text-sm">Total Study Time</p>
-          <div className="mt-2 text-xs text-gray-500">{overall.totalTimeSpentMinutes} minutes</div>
+          <h3 className="text-2xl font-bold text-gray-800">{formatMinutes(overall.totalTimeSpentMinutes)}</h3>
+          <p className="text-gray-600 text-sm">Study Time</p>
+          <div className="mt-2 text-xs text-gray-500">
+            {overall.avgSecondsPerQuestion > 0
+              ? `About ${overall.avgSecondsPerQuestion}s per question`
+              : "In practice sessions"}
+          </div>
         </div>
 
         <div className="bg-white rounded-2xl shadow-lg p-6 hover:shadow-xl transition-all">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center">
-              <Zap size={24} className="text-yellow-600" />
-            </div>
+          <div className="w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center mb-4">
+            <Zap size={24} className="text-yellow-600" />
           </div>
           <h3 className="text-2xl font-bold text-gray-800">{overall.streak}</h3>
           <p className="text-gray-600 text-sm">Current Streak</p>
@@ -125,74 +100,178 @@ const OverviewTab = () => {
         </div>
       </div>
 
+      {/* Secondary stats */}
+      <div className="grid grid-cols-3 gap-4">
+        {[
+          { icon: ListChecks, label: "Sessions completed", value: overall.totalExams, tone: "text-blue-600" },
+          {
+            icon: Trophy,
+            label: "Best session",
+            value: overall.bestScore === null ? "-" : `${overall.bestScore}%`,
+            tone: "text-green-600",
+          },
+          {
+            icon: TrendingDown,
+            label: "Lowest session",
+            value: overall.worstScore === null ? "-" : `${overall.worstScore}%`,
+            tone: "text-red-500",
+          },
+        ].map((s) => (
+          <div key={s.label} className="bg-white rounded-xl shadow p-4 flex items-center gap-3">
+            <s.icon size={20} className={s.tone} />
+            <div>
+              <p className="text-lg font-bold text-gray-800 leading-tight">{s.value}</p>
+              <p className="text-xs text-gray-500">{s.label}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
       {!hasSessions && (
         <div className="bg-blue-50 border border-blue-100 rounded-2xl p-5 text-center text-blue-700 text-sm">
-          No practice sessions yet in this time range — complete a session to start seeing your
-          performance data here.
+          {emptyHint}
         </div>
       )}
 
-      {/* Charts */}
+      {/* Trend + subjects */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl shadow-lg p-6">
-          <h3 className="text-lg font-semibold text-gray-800 mb-4">Performance Trend</h3>
-          {weeklyTrend.length > 0 ? (
+        <SectionCard
+          title="Performance Trend"
+          subtitle={`Average score per ${filters.granularity}, from your completed sessions`}>
+          {trendChart.length > 0 ? (
             <ResponsiveContainer width="100%" height={300}>
-              <AreaChart data={weeklyTrend}>
+              <AreaChart data={trendChart}>
                 <defs>
                   <linearGradient id="colorScore" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.8} />
                     <stop offset="95%" stopColor="#3B82F6" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <XAxis dataKey="week" />
-                <YAxis />
+                <XAxis dataKey="label" fontSize={12} />
+                <YAxis domain={[0, 100]} />
                 <CartesianGrid strokeDasharray="3 3" />
-                <Tooltip />
-                <Area
-                  type="monotone"
-                  dataKey="score"
-                  stroke="#3B82F6"
-                  fillOpacity={1}
-                  fill="url(#colorScore)"
+                <Tooltip
+                  formatter={(value, name) => [name === "score" ? `${value}%` : value, name === "score" ? "Average score" : name]}
+                  labelFormatter={(label, items) => {
+                    const p = items?.[0]?.payload as (typeof trendChart)[number] | undefined;
+                    return p ? `${label} - ${p.sessions} session${p.sessions === 1 ? "" : "s"}, ${p.questionsAttempted} questions` : label;
+                  }}
                 />
+                <Area type="monotone" dataKey="score" stroke="#3B82F6" fillOpacity={1} fill="url(#colorScore)" />
               </AreaChart>
             </ResponsiveContainer>
           ) : (
             <div className="h-[300px] flex items-center justify-center text-sm text-gray-400">
-              Not enough activity yet to chart a trend
+              Not enough sessions yet to chart a trend
             </div>
           )}
-        </div>
+        </SectionCard>
 
-        <div className="bg-white rounded-2xl shadow-lg p-6">
-          <h3 className="text-lg font-semibold text-gray-800 mb-4">Subject Scores</h3>
-          {subjectPerformance.length > 0 ? (
+        <SectionCard title="Subject Scores" subtitle="Your score in each subject you practised">
+          {subjectChart.length >= 3 ? (
             <ResponsiveContainer width="100%" height={300}>
-              <RadarChart data={subjectPerformance}>
+              <RadarChart data={subjectChart}>
                 <PolarGrid />
-                <PolarAngleAxis dataKey="subject" />
+                <PolarAngleAxis dataKey="label" fontSize={11} />
                 <PolarRadiusAxis angle={30} domain={[0, 100]} />
-                <Radar name="Your Score" dataKey="score" stroke="#3B82F6" fill="#3B82F6" fillOpacity={0.6} />
-                <Legend />
-                <Tooltip />
+                <Radar name="Your score" dataKey="score" stroke="#3B82F6" fill="#3B82F6" fillOpacity={0.6} />
+                <Tooltip formatter={(v) => `${v}%`} />
               </RadarChart>
             </ResponsiveContainer>
+          ) : subjectChart.length > 0 ? (
+            <div className="space-y-5 py-4">
+              {subjectChart.map((s) => (
+                <div key={s.subject}>
+                  <div className="flex justify-between text-sm mb-1">
+                    <span className="font-medium text-gray-700">{s.label}</span>
+                    <span className="font-semibold text-gray-800">{s.score}%</span>
+                  </div>
+                  <ScoreBar score={s.score} />
+                </div>
+              ))}
+              <p className="text-xs text-gray-400">Practise 3 or more subjects to see a radar comparison.</p>
+            </div>
           ) : (
             <div className="h-[300px] flex items-center justify-center text-sm text-gray-400">
-              Practice a few subjects to see a breakdown here
+              Practise a few subjects to see a breakdown here
             </div>
           )}
-        </div>
+        </SectionCard>
       </div>
 
-      {/* Study Activity Heatmap */}
+      {/* Breakdowns */}
+      {hasSessions && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <SectionCard title="Score Distribution" subtitle="How many sessions landed in each score range">
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart data={breakdown.scoreDistribution}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="band" fontSize={11} interval={0} />
+                <YAxis allowDecimals={false} domain={[0, maxDistribution]} />
+                <Tooltip formatter={(v) => [v, "Sessions"]} />
+                <Bar dataKey="sessions" fill="#6366F1" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </SectionCard>
+
+          <SectionCard title="How You Practise" subtitle="Sessions and average score by mode and question format">
+            <div className="space-y-5">
+              <div>
+                <p className="text-xs font-semibold uppercase text-gray-400 mb-2">Mode</p>
+                <div className="space-y-2">
+                  {breakdown.byMode.map((m) => (
+                    <div key={m.mode} className="flex items-center justify-between text-sm">
+                      <span className="text-gray-700">{modeLabel(m.mode)}</span>
+                      <span className="text-gray-500">
+                        {m.sessions} session{m.sessions === 1 ? "" : "s"} - {m.questions} questions -{" "}
+                        <span className="font-semibold text-gray-800">{m.averageScore}%</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="text-xs font-semibold uppercase text-gray-400 mb-2">Question format</p>
+                <div className="space-y-2">
+                  {breakdown.byFormat.map((f) => (
+                    <div key={f.format} className="flex items-center justify-between text-sm">
+                      <span className="text-gray-700">{formatLabel(f.format)}</span>
+                      <span className="text-gray-500">
+                        {f.sessions} session{f.sessions === 1 ? "" : "s"} - {f.questions} questions -{" "}
+                        <span className="font-semibold text-gray-800">{f.averageScore}%</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              {breakdown.byDifficulty.length > 0 && (
+                <div>
+                  <p className="text-xs font-semibold uppercase text-gray-400 mb-2">Difficulty</p>
+                  <div className="space-y-2">
+                    {breakdown.byDifficulty.map((d) => (
+                      <div key={d.difficulty} className="flex items-center justify-between text-sm">
+                        <span className="text-gray-700 capitalize">{d.difficulty}</span>
+                        <span className="text-gray-500">
+                          {d.sessions} session{d.sessions === 1 ? "" : "s"} -{" "}
+                          <span className="font-semibold text-gray-800">{d.averageScore}%</span>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </SectionCard>
+        </div>
+      )}
+
+      {/* Study activity heatmap (about how often you study, so exam / subject filters don't apply) */}
       <div className="bg-white rounded-2xl shadow-lg p-6">
         <div className="flex items-center gap-2 mb-4">
           <Calendar size={20} className="text-gray-600" />
           <h3 className="text-lg font-semibold text-gray-800">Study Activity</h3>
         </div>
-        <PerformanceDot data={heatmap} />
+        <PerformanceDot data={data.studyHeatmap} />
         <div className="flex items-center gap-2 mt-3 text-xs text-gray-500">
           <span>Less</span>
           <div className="flex gap-1">
@@ -204,38 +283,40 @@ const OverviewTab = () => {
         </div>
       </div>
 
-      {/* Recent Activity */}
+      {/* Recent activity */}
       <div className="bg-white rounded-2xl shadow-lg p-6">
         <h3 className="text-lg font-semibold text-gray-800 mb-4">Recent Activity</h3>
         {recentActivity.length === 0 ? (
-          <p className="text-sm text-gray-400 text-center py-8">No sessions in this time range yet.</p>
+          <p className="text-sm text-gray-400 text-center py-8">{emptyHint}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50">
                 <tr>
-                  {["Date", "Exam", "Subject", "Score", "Time Spent", "Accuracy"].map((h) => (
-                    <th
-                      key={h}
-                      className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  {["Date", "Exam", "Subject", "Mode", "Score", "Time Spent", "Correct"].map((h) => (
+                    <th key={h} className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
-                {recentActivity.map((activity, idx) => (
-                  <tr key={idx} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 text-sm text-gray-600">{activity.date}</td>
-                    <td className="px-4 py-3 text-sm text-gray-600">{activity.examType}</td>
-                    <td className="px-4 py-3 text-sm text-gray-600">{activity.subject}</td>
-                    <td className="px-4 py-3 text-sm font-semibold text-gray-800">{activity.score}%</td>
-                    <td className="px-4 py-3 text-sm text-gray-600">{activity.timeSpent} min</td>
+                {recentActivity.map((a) => (
+                  <tr key={a.id} className="hover:bg-gray-50">
+                    <td className="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">{a.date}</td>
+                    <td className="px-4 py-3 text-sm text-gray-600">{examDisplay(a.examType)}</td>
                     <td className="px-4 py-3 text-sm text-gray-600">
-                      {activity.totalQuestions > 0
-                        ? Math.round((activity.questionsCorrect / activity.totalQuestions) * 100)
-                        : 0}
-                      %
+                      {a.subjects.length === 0
+                        ? "-"
+                        : a.subjects.length > 2
+                          ? `${a.subjects.slice(0, 2).map(formatSubject).join(", ")} +${a.subjects.length - 2}`
+                          : a.subjects.map(formatSubject).join(", ")}
+                    </td>
+                    <td className="px-4 py-3 text-sm text-gray-600">{modeLabel(a.mode)}</td>
+                    <td className="px-4 py-3 text-sm font-semibold text-gray-800">{a.score}%</td>
+                    <td className="px-4 py-3 text-sm text-gray-600">{formatMinutes(a.timeSpent)}</td>
+                    <td className="px-4 py-3 text-sm text-gray-600">
+                      {a.questionsCorrect}/{a.totalQuestions}
                     </td>
                   </tr>
                 ))}
@@ -246,6 +327,8 @@ const OverviewTab = () => {
       </div>
     </div>
   );
-};
+}
+
+const OverviewTab = () => <PerfGate>{(data) => <Overview data={data} />}</PerfGate>;
 
 export default OverviewTab;

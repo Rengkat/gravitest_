@@ -48,6 +48,7 @@ export const EXAM_GROUPS: ExamGroup[] = [
       { value: "wacs", label: "WACS" },
       { value: "wacp", label: "WACP" },
       { value: "coren", label: "COREN" },
+      { value: "trcn", label: "TRCN" },
     ],
   },
 ];

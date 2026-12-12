@@ -134,6 +134,7 @@ const PROFESSIONAL_EXAMS: ExamTarget[] = [
   "wacs",
   "wacp",
   "coren",
+  "trcn",
 ];
 
 const EXAM_LABELS: Record<string, string> = {
@@ -162,6 +163,7 @@ const EXAM_LABELS: Record<string, string> = {
   wacs: "WACS",
   wacp: "WACP",
   coren: "COREN",
+  trcn: "TRCN",
   all: "All",
 };
 

@@ -179,6 +179,7 @@ export const EXAM_CONFIG: Record<ExamType, { icon: any; color: string; bg: strin
       ring: "ring-teal-400/30",
     },
     pcn: { icon: Pill, color: "#e11d48", bg: "from-rose-600 to-red-600", ring: "ring-rose-400/30" },
+    trcn: { icon: GraduationCap, color: "#15803d", bg: "from-green-700 to-emerald-600", ring: "ring-green-400/30" },
     common_entrance: {
       icon: School,
       color: "#ca8a04",
@@ -220,6 +221,7 @@ export const EXAM_LABELS: Record<ExamType, { name: string; fullName: string }> =
   arcon: { name: "ARCON", fullName: "Architects Registration Council of Nigeria" },
   mlscn: { name: "MLSCN", fullName: "Medical Laboratory Science Council of Nigeria" },
   pcn: { name: "PCN", fullName: "Pharmacists Council of Nigeria" },
+  trcn: { name: "TRCN", fullName: "Teachers Registration Council of Nigeria" },
   common_entrance: { name: "Common Entrance", fullName: "National Common Entrance Examination" },
   cis: { name: "CIS", fullName: "Chartered Institute of Stockbrokers" },
   nls: { name: "Law School", fullName: "Nigerian Law School (Bar Finals)" },
@@ -257,6 +259,7 @@ export const PROFESSIONAL_EXAM_TYPES: ExamType[] = [
   "arcon",
   "mlscn",
   "pcn",
+  "trcn",
   "cis",
   "nls",
   "mdcn",
