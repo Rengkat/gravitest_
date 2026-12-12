@@ -4,6 +4,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { EXPLAIN_DIAGRAM_PROMPT } from './video/diagram-prompt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
@@ -361,7 +362,7 @@ export class AiScoringService {
       basePrompt,
       'The mark scheme / official explanation supplied is authoritative: never contradict it or invent ' +
         'facts it does not support. This is an automated AI estimate, not a teacher-verified grade — do not ' +
-        'claim otherwise. Format the reply in Markdown; put maths in \\( \\) or \\[ \\] LaTeX.',
+        'claim otherwise. Format the reply in Markdown; put maths in \\( \\) or \\[ \\] LaTeX. ' + EXPLAIN_DIAGRAM_PROMPT,
       styleInstruction,
       'The student has already received a score and a short summary. They now want a MUCH more ' +
         'detailed breakdown. Quote specific phrases from their actual answer (in quotation marks) ' +

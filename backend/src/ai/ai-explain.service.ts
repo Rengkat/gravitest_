@@ -8,6 +8,7 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common';
+import { EXPLAIN_DIAGRAM_PROMPT } from './video/diagram-prompt';
 import { InjectRepository } from '@nestjs/typeorm';
 import type Redis from 'ioredis';
 import { DataSource, IsNull, Repository } from 'typeorm';
@@ -325,6 +326,7 @@ export class AiExplainService {
       'The "explanation on file" (when present) is the official, authoritative explanation. Build on it: ' +
         'never contradict it, never change the correct answer, and do not invent facts it does not support. ' +
         'Write in Markdown (short headings, numbered steps, bullet lists, **bold** key terms); put maths in \\( \\) or \\[ \\] LaTeX.',
+      EXPLAIN_DIAGRAM_PROMPT,
       `Keep the explanation encouraging and easy to follow for ${learnerPhrase({ examType: question.examType })}.`,
     ];
 

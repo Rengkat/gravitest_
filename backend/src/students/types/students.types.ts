@@ -1,6 +1,6 @@
 import { StudentProfile } from '../entities/student-profile.entity';
 import { ExamSession } from '../entities/exam-session.entity';
-import { WeakTopic } from '../entities/weak-topic.entity';
+import { WeakTopicStatus } from 'src/common/enums/enums';
 import type { PerformanceResult } from '../utils/performance.util';
 
 // ─── Overview / Dashboard ──────────────────────────────────────────────────────
@@ -25,8 +25,18 @@ export interface StudentOverview {
     percentileStanding: number | null;
   };
   recentSessions: ExamSession[];
-  weakTopics: WeakTopic[];
+  weakTopics: DerivedWeakTopic[];
   daysUntilExam: number | null;
+}
+
+/** A topic the student is currently scoring low on, derived from their recent sessions. */
+export interface DerivedWeakTopic {
+  id: string;
+  subject: string; // '' when the topic came from a multi-subject paper
+  topic: string;
+  averageScore: number;
+  questionsAttempted: number;
+  status: WeakTopicStatus;
 }
 
 // ─── Performance / Analytics ───────────────────────────────────────────────────

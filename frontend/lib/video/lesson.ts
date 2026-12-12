@@ -6,9 +6,24 @@
 
 export type Emphasis = "normal" | "note" | "heading" | "result";
 
+/**
+ * One drawn element of a figure. The board is 100 wide x 70 high, origin bottom-left, y UP; angles are degrees
+ * measured anticlockwise from the positive x-axis. Mirrors DiagramItem in the backend schema.
+ */
+export type DiagramItem =
+  | { kind: "point"; name: string; x: number; y: number }
+  | { kind: "line"; x1: number; y1: number; x2: number; y2: number; dashed: boolean }
+  | { kind: "arc"; cx: number; cy: number; r: number; from: number; to: number }
+  | { kind: "angle"; x: number; y: number; from: number; to: number; label: string }
+  | { kind: "label"; x: number; y: number; text: string };
+
+export const BOARD_W = 100;
+export const BOARD_H = 70;
+
 export type BoardOp =
   | { type: "write"; latex: string; emphasis: Emphasis }
   | { type: "text"; text: string; emphasis: Emphasis }
+  | { type: "diagram"; items: DiagramItem[] }
   | { type: "clear" };
 
 export interface LessonStep {
@@ -26,12 +41,40 @@ export interface Lesson {
   steps: LessonStep[];
 }
 
-/** A line currently on the board. `id` is the index of the step that wrote it (stable across renders). */
-export type BoardLine = { id: number } & Exclude<BoardOp, { type: "clear" }>;
+/**
+ * A line currently on the board. `id` is the index of the step that wrote it (stable across renders).
+ * All diagram steps since the last `clear` share ONE drawing: `id` is the step that started it, `lastId` the step
+ * that added most recently, and items from `newFrom` on are the ones that step added (the only ones animated).
+ */
+export type BoardLine =
+  | ({ id: number } & Exclude<BoardOp, { type: "clear" } | { type: "diagram" }>)
+  | { id: number; type: "diagram"; items: DiagramItem[]; lastId: number; newFrom: number };
 
 const EMPHASES: readonly string[] = ["normal", "note", "heading", "result"];
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const str = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
+
+const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const onBoard = (x: unknown, y: unknown) => finite(x) && finite(y) && x >= 0 && x <= BOARD_W && y >= 0 && y <= BOARD_H;
+
+/** Rebuilds the drawing items from untrusted data; null when any item is malformed (the whole lesson is then refused). */
+export function parseDiagramItems(raw: unknown): DiagramItem[] | null {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > 80) return null;
+  const items: DiagramItem[] = [];
+  for (const it of raw) {
+    if (!isRecord(it)) return null;
+    if (it.kind === "point" && str(it.name) && onBoard(it.x, it.y)) items.push({ kind: "point", name: it.name.slice(0, 12), x: it.x as number, y: it.y as number });
+    else if (it.kind === "line" && onBoard(it.x1, it.y1) && onBoard(it.x2, it.y2))
+      items.push({ kind: "line", x1: it.x1 as number, y1: it.y1 as number, x2: it.x2 as number, y2: it.y2 as number, dashed: it.dashed === true });
+    else if (it.kind === "arc" && onBoard(it.cx, it.cy) && finite(it.r) && it.r > 0 && it.r <= 150 && finite(it.from) && finite(it.to))
+      items.push({ kind: "arc", cx: it.cx as number, cy: it.cy as number, r: it.r, from: it.from, to: it.to });
+    else if (it.kind === "angle" && onBoard(it.x, it.y) && finite(it.from) && finite(it.to))
+      items.push({ kind: "angle", x: it.x as number, y: it.y as number, from: it.from, to: it.to, label: typeof it.label === "string" ? it.label.slice(0, 40) : "" });
+    else if (it.kind === "label" && str(it.text) && onBoard(it.x, it.y)) items.push({ kind: "label", x: it.x as number, y: it.y as number, text: it.text.slice(0, 40) });
+    else return null;
+  }
+  return items;
+}
 
 function parseStep(raw: unknown): LessonStep | null {
   if (!isRecord(raw) || !str(raw.narration) || !isRecord(raw.board)) return null;
@@ -43,7 +86,11 @@ function parseStep(raw: unknown): LessonStep | null {
   if (b.type === "clear") board = { type: "clear" };
   else if (b.type === "write" && str(b.latex)) board = { type: "write", latex: b.latex, emphasis };
   else if (b.type === "text" && str(b.text)) board = { type: "text", text: b.text, emphasis };
-  else return null;
+  else if (b.type === "diagram") {
+    const items = parseDiagramItems(b.items);
+    if (!items) return null;
+    board = { type: "diagram", items };
+  } else return null;
 
   return { narration: raw.narration.trim(), board, audioUrl };
 }
@@ -72,7 +119,14 @@ export function boardAt(steps: LessonStep[], index: number): BoardLine[] {
   for (let i = 0; i <= end; i++) {
     const op = steps[i].board;
     if (op.type === "clear") lines.length = 0;
-    else lines.push({ id: i, ...op });
+    else if (op.type === "diagram") {
+      const existing = lines.find((l): l is Extract<BoardLine, { type: "diagram" }> => l.type === "diagram");
+      if (existing) {
+        existing.newFrom = existing.items.length;
+        existing.items = [...existing.items, ...op.items];
+        existing.lastId = i;
+      } else lines.push({ id: i, type: "diagram", items: op.items, lastId: i, newFrom: 0 });
+    } else lines.push({ id: i, ...op });
   }
   return lines;
 }

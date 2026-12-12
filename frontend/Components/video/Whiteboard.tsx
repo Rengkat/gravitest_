@@ -2,8 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import MathSpan from "@/Components/content/MathSpan";
-import type { BoardLine, Emphasis } from "@/lib/video/lesson";
+import MathSpan, { renderTex } from "@/Components/content/MathSpan";
+import { BOARD_H, BOARD_W, type BoardLine, type Emphasis } from "@/lib/video/lesson";
+import { DiagramShape } from "./DiagramSvg";
 
 interface WhiteboardProps {
   lines: BoardLine[];
@@ -21,6 +22,25 @@ const LINE_STYLE: Record<Emphasis, string> = {
   note: "text-[1.05rem] italic leading-snug text-[#bfe3c8] sm:text-[1.2rem]",
   result: "rounded-lg border-2 border-[#facc15] bg-[#facc15]/10 px-4 py-2 text-[1.5rem] font-semibold text-[#fde68a] sm:text-[1.8rem]",
 };
+
+/** Plain-text version of a LaTeX line, for when it cannot be typeset: \text{..} keeps its words, commands go. */
+function plainFromLatex(latex: string): string {
+  return latex
+    .replace(/\\text(?:color)?\{[^}]*\}\{([^}]*)\}/g, "$1")
+    .replace(/\\text\{([^}]*)\}/g, "$1")
+    .replace(/\\(?:displaystyle|circ)/g, (m) => (m.endsWith("circ") ? "°" : ""))
+    .replace(/\\[a-zA-Z]+/g, " ")
+    .replace(/[{}^_]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** A maths line. A line KaTeX cannot typeset is shown as readable text, never as red source code on the board. */
+function BoardMath({ latex }: { latex: string }) {
+  const tex = `\\displaystyle ${latex}`;
+  if (renderTex(tex, false).includes("katex-error")) return <span>{plainFromLatex(latex)}</span>;
+  return <MathSpan tex={tex} />;
+}
 
 /**
  * The chalkboard. Each step's line "writes itself" with a left-to-right wipe; earlier lines stay put
@@ -41,6 +61,18 @@ export default function Whiteboard({ lines, currentId, animate, rate }: Whiteboa
   return (
     <div aria-hidden="true" data-testid="whiteboard" className="flex h-full w-full flex-col gap-3 overflow-y-auto px-5 py-5 sm:gap-4 sm:px-8 sm:py-7">
       {lines.map((line) => {
+        if (line.type === "diagram") {
+          const live = line.lastId === currentId;
+          return (
+            <div key={line.id} data-testid="board-diagram" data-live={live} className="w-full max-w-[680px] self-center">
+              <svg viewBox={`0 0 ${BOARD_W} ${BOARD_H}`} className="w-full overflow-hidden rounded-lg" role="presentation">
+                {line.items.map((item, i) => (
+                  <DiagramShape key={i} item={item} fresh={live && i >= line.newFrom} delay={(i - line.newFrom) * 0.35} animate={animate} />
+                ))}
+              </svg>
+            </div>
+          );
+        }
         const live = line.id === currentId;
         const style = LINE_STYLE[line.emphasis];
         return (
@@ -54,7 +86,7 @@ export default function Whiteboard({ lines, currentId, animate, rate }: Whiteboa
             className={`w-fit max-w-full ${style}`}>
             {line.type === "write" ? (
               // \displaystyle keeps fractions and sums full-size on the board, as a teacher would write them.
-              <MathSpan tex={`\\displaystyle ${line.latex}`} />
+              <BoardMath latex={line.latex} />
             ) : (
               <span>{line.text}</span>
             )}

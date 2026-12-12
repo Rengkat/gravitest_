@@ -1,6 +1,8 @@
 import React from "react";
 import Link from "next/link";
 import MathSpan from "@/Components/content/MathSpan";
+import { DiagramFigure } from "@/Components/video/DiagramSvg";
+import { parseDiagramItems } from "@/lib/video/lesson";
 
 /* ─────────────────────────────────────────────────────────
    MARKDOWN RENDERER FOR TUTOR MESSAGES
@@ -321,10 +323,24 @@ export default function renderMarkdown(
 
     /* Fenced code */
     if (FENCE.test(line)) {
+      const lang = line.trim().slice(3).trim().toLowerCase();
       const body: string[] = [];
       i++;
       while (i < lines.length && !FENCE.test(lines[i])) body.push(lines[i++]);
       i++; // closing fence (or end of text while streaming)
+      if (lang === "diagram") {
+        // A figure the AI drew (construction, bearings, circle theorem...) as plain data. Half-written JSON while
+        // the reply is still streaming, or anything that does not validate, is simply not drawn.
+        try {
+          const parsed: unknown = JSON.parse(body.join("\n"));
+          const raw = Array.isArray(parsed) ? parsed : (parsed as { items?: unknown } | null)?.items;
+          const items = parseDiagramItems(raw);
+          if (items) nodes.push(<DiagramFigure key={key++} items={items} />);
+        } catch {
+          /* not (yet) valid JSON */
+        }
+        continue;
+      }
       nodes.push(
         <pre
           key={key++}

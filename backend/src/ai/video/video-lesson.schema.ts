@@ -14,9 +14,23 @@ export const LESSON_SCHEMA_VERSION = 1;
 
 export type LessonEmphasis = 'normal' | 'note' | 'heading' | 'result';
 
+/**
+ * A drawing the whiteboard builds up step by step (a geometric construction, a labelled figure). Coordinates
+ * are on a fixed board of 100 wide x 70 high with the origin bottom-left and y pointing UP. Angles are in
+ * degrees, measured anticlockwise from the positive x-axis. Plain data only — the player draws it as SVG.
+ */
+export type DiagramItem =
+  | { kind: 'point'; name: string; x: number; y: number }
+  | { kind: 'line'; x1: number; y1: number; x2: number; y2: number; dashed: boolean }
+  | { kind: 'arc'; cx: number; cy: number; r: number; from: number; to: number }
+  | { kind: 'angle'; x: number; y: number; from: number; to: number; label: string }
+  | { kind: 'label'; x: number; y: number; text: string };
+
 export type BoardOp =
   | { type: 'write'; latex: string; emphasis: LessonEmphasis }
   | { type: 'text'; text: string; emphasis: LessonEmphasis }
+  /** Adds these drawing items to the diagram on the board (a `clear` step wipes it). */
+  | { type: 'diagram'; items: DiagramItem[] }
   | { type: 'clear' };
 
 export interface LessonStep {
@@ -46,7 +60,14 @@ export const LIMITS = {
   latex: 300,
   text: 200,
   finalAnswer: 160,
+  diagramItemsPerStep: 14,
+  diagramItemsTotal: 80,
+  diagramName: 12,
+  diagramText: 40,
 } as const;
+
+export const BOARD_W = 100;
+export const BOARD_H = 70;
 
 const EMPHASES: readonly LessonEmphasis[] = [
   'normal',
@@ -136,6 +157,69 @@ const normalise = (s: string) =>
     .toLowerCase()
     .replace(/[.\s]+$/, '');
 
+const num = (v: unknown): number | null =>
+  typeof v === 'number' && Number.isFinite(v) ? v : null;
+
+function inBoard(x: number | null, y: number | null): x is number {
+  return x !== null && y !== null && x >= 0 && x <= BOARD_W && y >= 0 && y <= BOARD_H;
+}
+
+function parseDiagramItem(raw: unknown, n: number): DiagramItem {
+  if (!isRecord(raw)) fail(`Step ${n}: every diagram item must be an object with a "kind".`);
+  const where = `Step ${n}: diagram "${String(raw.kind)}"`;
+  const bounds = `Keep every coordinate on the board: x from 0 to ${BOARD_W}, y from 0 to ${BOARD_H}. Choose a scale that fits the whole figure.`;
+  const text = (v: unknown, max: number, what: string): string => {
+    if (typeof v !== 'string' || !squash(v)) fail(`${where} needs a ${what}.`);
+    const t = squash(v);
+    if (t.includes('\\') || t.length > max) fail(`${where}: ${what} must be plain text of at most ${max} characters (no LaTeX).`);
+    return t;
+  };
+  switch (raw.kind) {
+    case 'point': {
+      const x = num(raw.x), y = num(raw.y);
+      if (!inBoard(x, y)) fail(`${where} is off the board. ${bounds}`);
+      return { kind: 'point', name: text(raw.name, LIMITS.diagramName, 'name'), x, y: y as number };
+    }
+    case 'line': {
+      const x1 = num(raw.x1), y1 = num(raw.y1), x2 = num(raw.x2), y2 = num(raw.y2);
+      if (!inBoard(x1, y1) || !inBoard(x2, y2)) fail(`${where} is off the board. ${bounds}`);
+      return { kind: 'line', x1: x1 as number, y1: y1 as number, x2: x2 as number, y2: y2 as number, dashed: raw.dashed === true };
+    }
+    case 'arc': {
+      const cx = num(raw.cx), cy = num(raw.cy), r = num(raw.r), from = num(raw.from), to = num(raw.to);
+      if (!inBoard(cx, cy)) fail(`${where} has its centre off the board. ${bounds}`);
+      if (r === null || r <= 0 || r > 150) fail(`${where} needs a radius "r" between 0 and 150 (board units).`);
+      if (from === null || to === null) fail(`${where} needs "from" and "to" angles in degrees.`);
+      return { kind: 'arc', cx: cx as number, cy: cy as number, r, from, to };
+    }
+    case 'angle': {
+      const x = num(raw.x), y = num(raw.y), from = num(raw.from), to = num(raw.to);
+      if (!inBoard(x, y)) fail(`${where} is off the board. ${bounds}`);
+      if (from === null || to === null) fail(`${where} needs "from" and "to" angles in degrees.`);
+      const label = typeof raw.label === 'string' && squash(raw.label) ? text(raw.label, LIMITS.diagramText, 'label') : '';
+      return { kind: 'angle', x: x as number, y: y as number, from, to, label };
+    }
+    case 'label': {
+      const x = num(raw.x), y = num(raw.y);
+      if (!inBoard(x, y)) fail(`${where} is off the board. ${bounds}`);
+      return { kind: 'label', x, y: y as number, text: text(raw.text, LIMITS.diagramText, 'text') };
+    }
+    default:
+      return fail(`Step ${n}: diagram item kind must be "point", "line", "arc", "angle" or "label".`);
+  }
+}
+
+/** True when every { has a matching } (ignoring escaped \\{ and \\}) — unbalanced LaTeX renders as red source on the board. */
+function bracesBalanced(latex: string): boolean {
+  let depth = 0;
+  const plain = latex.replace(/\\[{}]/g, '');
+  for (const ch of plain) {
+    if (ch === '{') depth++;
+    else if (ch === '}' && --depth < 0) return false;
+  }
+  return depth === 0;
+}
+
 function parseStep(raw: unknown, index: number): LessonStep {
   const n = index + 1;
   if (!isRecord(raw))
@@ -170,6 +254,10 @@ function parseStep(raw: unknown, index: number): LessonStep {
       fail(
         `Step ${n}: the LaTeX line is too long (max ${LIMITS.latex} characters). Use shorter lines.`,
       );
+    if (!bracesBalanced(latex))
+      fail(
+        `Step ${n}: the LaTeX line has unbalanced curly braces, so it cannot be typeset. Close every { with a }. Draw figures with a "diagram" step, not with ASCII arrows like "--->".`,
+      );
     if (FORBIDDEN_LATEX.test(latex))
       fail(
         `Step ${n}: the LaTeX uses a macro that is not allowed. Use only ordinary maths commands.`,
@@ -194,7 +282,15 @@ function parseStep(raw: unknown, index: number): LessonStep {
     };
   }
 
-  return fail(`Step ${n}: board.type must be "write", "text" or "clear".`);
+  if (type === 'diagram') {
+    if (!Array.isArray(raw.board.items) || raw.board.items.length === 0)
+      fail(`Step ${n}: a "diagram" board needs a non-empty "items" array.`);
+    if (raw.board.items.length > LIMITS.diagramItemsPerStep)
+      fail(`Step ${n}: at most ${LIMITS.diagramItemsPerStep} diagram items per step — draw one construction move per step.`);
+    return { narration, board: { type: 'diagram', items: raw.board.items.map((it: unknown) => parseDiagramItem(it, n)) } };
+  }
+
+  return fail(`Step ${n}: board.type must be "write", "text", "diagram" or "clear".`);
 }
 
 export function parseLessonScript(
@@ -213,6 +309,9 @@ export function parseLessonScript(
     fail(`Use at most ${LIMITS.maxSteps} steps — be more concise.`);
 
   const steps = raw.steps.map(parseStep);
+  const drawn = steps.reduce((sum, s) => sum + (s.board.type === 'diagram' ? s.board.items.length : 0), 0);
+  if (drawn > LIMITS.diagramItemsTotal)
+    fail(`Too many diagram items (max ${LIMITS.diagramItemsTotal} in total). Draw only what the lesson needs.`);
   if (steps[0].board.type === 'clear')
     fail('The first step must put something on the board, not clear it.');
   if (steps[steps.length - 1].board.type === 'clear')

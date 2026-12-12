@@ -40,10 +40,13 @@ const MAX_ATTEMPTS = 2;
 // teaching style can never break the JSON the player depends on.
 const OUTPUT_CONTRACT = [
   'Respond with ONLY one valid JSON object — no markdown, no code fences, no text before or after it.',
-  'Shape: {"title": string, "finalAnswer": string, "steps": [{"narration": string, "board": {"type": "text" | "write" | "clear", "text"?: string, "latex"?: string, "emphasis"?: "normal" | "note" | "heading" | "result"}}]}',
+  'Shape: {"title": string, "finalAnswer": string, "steps": [{"narration": string, "board": {"type": "text" | "write" | "diagram" | "clear", "text"?: string, "latex"?: string, "items"?: DiagramItem[], "emphasis"?: "normal" | "note" | "heading" | "result"}}]}',
   'Rules:',
   '- Use 4 to 10 steps. Each step has "narration" (what you SAY, one or two short sentences) and "board" (what you WRITE).',
   '- board.type "text" puts plain words on the board (a heading, a rule, a short note). "write" puts one line of maths on the board as LaTeX in "latex" (no $ signs or delimiters). "clear" wipes the board before a new part — use it rarely, and still give narration.',
+  '- board.type "diagram" DRAWS on the board, and is how you teach constructions, loci, bearings, circle theorems and any figure. Each "diagram" step ADDS its "items" to the drawing already on the board, so build the figure one move per step while you narrate that move (a "clear" step wipes it). Use it whenever the question asks to construct, draw, sketch or locate something, or refers to a figure.',
+  '- Diagram board: 100 wide (x) by 70 high (y), origin bottom-left, y pointing UP. Pick a scale so the whole figure fits (for example 1 cm = 6 board units) and COMPUTE every coordinate exactly with trigonometry, so the lengths and angles on the board are true to the numbers in the question. Angles are degrees measured anticlockwise from the positive x-axis.',
+  '- DiagramItem is one of: {"kind":"point","name":"A","x":10,"y":20} (a dot with its letter); {"kind":"line","x1":0,"y1":0,"x2":40,"y2":0,"dashed":false} (a straight segment; dashed for construction lines); {"kind":"arc","cx":10,"cy":20,"r":30,"from":0,"to":60} (a compass arc or circle about a centre, anticlockwise from "from" to "to"; from 0 to 360 is a full circle); {"kind":"angle","x":10,"y":20,"from":0,"to":120,"label":"120°"} (an angle mark at a vertex); {"kind":"label","x":20,"y":10,"text":"7 cm"} (plain text such as a length). Names and labels are plain text, never LaTeX. At most 14 items per step.',
   '- Narration is spoken aloud by a voice. It must be plain spoken English: never LaTeX, never backslashes, never symbols like ^ _ = ; say "x squared", "equals", "divided by", "square root of".',
   '- Board lines are short — one idea per line, the way a teacher writes on a chalkboard. In LaTeX you may highlight the key part with \\textcolor{#facc15}{...}.',
   '- Step 1 states what the question asks. Build the solution one line at a time. The last step puts the final answer on the board with "emphasis": "result".',
@@ -336,7 +339,7 @@ export class AiVideoService {
         : '',
       correctLabel
         ? `Teach this as a whiteboard lesson that works up to option "${correctLabel}", then briefly shows why each other option is wrong.`
-        : 'This is a written (theory/practical) question. Teach it as a whiteboard lesson: the method step by step, the key points a strong answer must contain, and the most common mistake.',
+        : 'This is a written (theory/practical) question. Teach it as a whiteboard lesson: the method step by step, the key points a strong answer must contain, and the most common mistake. If it asks for a construction, drawing or figure, actually DRAW it with "diagram" steps, one construction move at a time (draw the base line, set the compass and draw the arc, mark the intersection, and so on), then state the result.',
       `Keep it encouraging and easy to follow for ${learnerPhrase({ examType: question.examType })}.`,
     ]
       .filter(Boolean)

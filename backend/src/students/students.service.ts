@@ -22,6 +22,7 @@ import {
 } from './dto/update-student.dto';
 
 import {
+  DerivedWeakTopic,
   LeaderboardResult,
   StudentOverview,
   StudentPerformance,
@@ -167,6 +168,40 @@ export class StudentsService {
 
   // ─── DASHBOARD OVERVIEW ───────────────────────────────────────────────────
 
+  /**
+   * "Topics to improve" for the dashboard. Nothing in the app ever wrote to the weak_topics table, so this card
+   * was always empty. It is now worked out from the topic scores in the student's recent completed sessions
+   * (last 90 days, at least 5 questions per topic, below 60%), weakest first.
+   */
+  private async deriveWeakTopics(profileId: string): Promise<DerivedWeakTopic[]> {
+    const now = new Date();
+    const days = 90;
+    const sessions = await this.sessionRepo
+      .createQueryBuilder('s')
+      .where('s.studentProfileId = :profileId', { profileId })
+      .andWhere('s.status IN (:...done)', {
+        done: [SessionStatus.SUBMITTED, SessionStatus.TIMED_OUT],
+      })
+      .andWhere('s.createdAt >= :since', {
+        since: new Date(now.getTime() - days * 24 * 60 * 60 * 1000),
+      })
+      .orderBy('s.createdAt', 'DESC')
+      .take(1000)
+      .getMany();
+    return buildPerformance(sessions, days, {}, now)
+      .topicMastery.filter((t) => t.questionsAttempted >= 5 && t.score < 60)
+      .sort((a, b) => a.score - b.score)
+      .slice(0, 4)
+      .map((t) => ({
+        id: `${t.subject}|${t.topic}`,
+        subject: t.subject,
+        topic: t.topic,
+        averageScore: t.score,
+        questionsAttempted: t.questionsAttempted,
+        status: WeakTopicStatus.ACTIVE,
+      }));
+  }
+
   async getOverview(profileId: string): Promise<StudentOverview> {
     const profile = await this.findByProfileId(profileId);
 
@@ -176,11 +211,7 @@ export class StudentsService {
         order: { createdAt: 'DESC' },
         take: 5,
       }),
-      this.weakTopicRepo.find({
-        where: { studentProfileId: profileId, status: WeakTopicStatus.ACTIVE },
-        order: { averageScore: 'ASC' },
-        take: 4,
-      }),
+      this.deriveWeakTopics(profileId),
     ]);
 
     const daysUntilExam = profile.examDate
