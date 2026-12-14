@@ -1,5 +1,5 @@
 import { AIResult, Answer, AnswerType, ExamMode, SubQuestion } from "@/types/examsTypes";
-import { AlertTriangle, BarChart2, ChevronDown, ChevronUp, FileText, Loader2, PenLine, PenTool, RefreshCw, Ruler, Sparkles, Trash2, Type, Upload } from "lucide-react";
+import { AlertTriangle, BarChart2, ChevronDown, ChevronUp, FileText, PenLine, PenTool, RefreshCw, Ruler, Sparkles, Trash2, Type, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import LinedCanvas from "./LinedCanvas";
 import GraphCanvas from "./GraphCanvas";
@@ -10,6 +10,7 @@ import MathAnswerEditor from "@/Components/content/MathAnswerEditor";
 import StudentAnswerText from "@/Components/content/StudentAnswerText";
 import Image from "next/image";
 import { ANSWER_IMAGE_ACCEPT } from "@/lib/theory/uploadDiagram";
+import ScanningOverlay from "@/Components/shared/ScanningOverlay";
 
 /** Matches the server limit (8MB). Bigger photos are also downsized before upload, but a file this large is almost certainly not a photo of an answer. */
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
@@ -124,7 +125,9 @@ export default function SubQuestionAnswer({
       )}
 
       {/* Kept mounted but hidden when collapsed, so an unsaved drawing or half-typed answer survives. */}
-      <div id={inputId} hidden={!showInput}>
+      <div id={inputId} hidden={!showInput} className="relative">
+      {/* While the AI scores this part, a light sweeps up and down over the work instead of a spinner. */}
+      {isGrading && <ScanningOverlay />}
       {/* Tabs */}
       {!isSubmitted && (
         <div className="flex gap-0.5 border-b mb-4 overflow-x-auto">
@@ -344,11 +347,7 @@ export default function SubQuestionAnswer({
                 disabled={isGrading || !hasAnswer}
                 aria-label={`${aiResult ? "Check answer again" : "Check answer"} for ${subQuestion.label}`}
                 className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-green-800 to-green-700 text-white rounded-xl text-sm font-bold hover:from-green-700 hover:to-green-600 transition-all shadow-sm disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700">
-                {isGrading ? (
-                  <Loader2 size={15} className="animate-spin" aria-hidden="true" />
-                ) : (
-                  <Sparkles size={15} aria-hidden="true" />
-                )}
+                <Sparkles size={15} className={isGrading ? "animate-pulse" : undefined} aria-hidden="true" />
                 {isGrading ? "Checking your answer…" : aiResult ? "Check Answer again" : "Check Answer"}
               </button>
               {!hasAnswer && (

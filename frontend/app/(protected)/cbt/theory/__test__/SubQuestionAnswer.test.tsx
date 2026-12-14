@@ -431,6 +431,18 @@ describe("practice mode: Check Answer for this part", () => {
     expect(screen.getByText(/checking your answer/i)).toBeInTheDocument();
   });
 
+  test("while THIS part is being graded a scanning light covers the answer (instead of a spinner), and it is announced", () => {
+    renderComponent({ answer: answered, hasAnswer: true, isGrading: true });
+    const overlay = screen.getByTestId("scanning-overlay");
+    expect(overlay).toHaveAttribute("role", "status");
+    expect(overlay).toHaveTextContent(/scanning your answer/i);
+  });
+
+  test("no scanning light when nothing is being graded", () => {
+    renderComponent({ answer: answered, hasAnswer: true, isGrading: false });
+    expect(screen.queryByTestId("scanning-overlay")).not.toBeInTheDocument();
+  });
+
   test("hides the button and shows the result once graded", () => {
     renderComponent({ answer: answered, hasAnswer: true, aiResult: mockAIResult });
     expect(screen.queryByRole("button", { name: /^check answer/i })).not.toBeInTheDocument();
