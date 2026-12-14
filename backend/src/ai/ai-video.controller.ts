@@ -16,13 +16,13 @@ export class AiVideoController {
   @Post('lesson')
   @ApiOperation({
     summary:
-      'Get the animated whiteboard lesson (script) for a question — cached per question',
+      'Get the animated whiteboard lesson (script) for a question, or for one sub-question when partPath is given — cached per question/part',
   })
   @ApiResponse({
     status: 201,
     description: 'Lesson generated or served from cache',
   })
   lesson(@UserId() userId: string, @Body() dto: VideoLessonDto) {
-    return this.videoService.getLesson(userId, dto.questionId);
+    return this.videoService.getLesson(userId, dto.questionId, dto.partPath);
   }
 }

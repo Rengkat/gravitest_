@@ -17,10 +17,11 @@ export class InvalidLessonError extends Error {
   }
 }
 
-/** One request per question; the server caches the lesson for every student after the first. */
-export async function fetchVideoLesson(questionId: string): Promise<VideoLessonResult> {
+/** One request per question (or per sub-question when `partPath` is given); the server caches the lesson for every student after the first. */
+export async function fetchVideoLesson(questionId: string, partPath?: string): Promise<VideoLessonResult> {
   const { data } = await apiClient.post<{ lesson?: unknown; cached?: boolean; usedImages?: number }>("/ai/video/lesson", {
     questionId,
+    partPath: partPath || undefined,
   });
   const lesson = parseLesson(data?.lesson);
   if (!lesson) throw new InvalidLessonError();

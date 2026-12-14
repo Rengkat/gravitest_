@@ -106,7 +106,35 @@ describe("AIResultPanel", () => {
     explainQuestion.mockResolvedValue({ explanation: "The answer is **42** because…" });
     renderPanel({ questionId: "q-1", modelAnswer: "42", result: { ...result, id: undefined } });
     await userEvent.click(screen.getByRole("button", { name: /explain (more )?with sabi/i }));
-    await waitFor(() => expect(explainQuestion).toHaveBeenCalledWith("q-1"));
+    await waitFor(() => expect(explainQuestion).toHaveBeenCalledWith("q-1", undefined, undefined, undefined));
     expect(elaborate).not.toHaveBeenCalled();
+  });
+
+  test("Explain for part (b) is asked about part (b) ONLY — the part path is sent, so it can't start from part (a)", async () => {
+    explainQuestion.mockResolvedValue({ explanation: "Part b explained." });
+    renderPanel({ questionId: "q-1", partPath: "(b)", modelAnswer: "x", result: { ...result, id: undefined } });
+    await userEvent.click(screen.getByRole("button", { name: /explain (more )?with sabi/i }));
+    await waitFor(() => expect(explainQuestion).toHaveBeenCalledWith("q-1", undefined, undefined, "(b)"));
+  });
+
+  test("a part's own model answer is titled for that part and laid out one step per line", () => {
+    renderPanel({
+      partPath: "(b)",
+      modelAnswer: "(b) Let x be the age. Then x = 35. So Sesay is 35.",
+      result: { ...result, modelAnswerScope: "part" },
+    });
+    expect(screen.getByText(/model answer — \(b\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/then x = 35\./i)).toBeInTheDocument();
+    expect(screen.queryByText(/isn.t split by part/i)).not.toBeInTheDocument();
+  });
+
+  test("when the scheme could not be split by part it says so, instead of passing it off as this part's answer", () => {
+    renderPanel({
+      partPath: "(b)",
+      modelAnswer: "Use Pythagoras. Then solve the equations.",
+      result: { ...result, modelAnswerScope: "question" },
+    });
+    expect(screen.getByText(/mark scheme \(whole question\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/isn.t split by part/i)).toBeInTheDocument();
   });
 });

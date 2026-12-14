@@ -1,4 +1,4 @@
-import { IsIn, IsOptional, IsString, IsUUID } from 'class-validator';
+import { IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 
 export class ExplainQuestionDto {
   @IsUUID()
@@ -9,6 +9,13 @@ export class ExplainQuestionDto {
   @IsOptional()
   @IsString()
   studentAnswerLabel?: string;
+
+  // Theory/practical only: the dot-path of ONE sub-question (e.g. "(b)" or "(a).(ii)"). The explanation is then
+  // about that part alone, never the whole question. Omit it for MCQ or a whole-question explanation.
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  partPath?: string;
 
   // 'standard' (default) is the normal explanation shown right after
   // answering. 'detailed' is the on-demand "explain more" follow-up —

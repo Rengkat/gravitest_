@@ -14,11 +14,14 @@ export async function explainMcqQuestion(
   questionId: string,
   studentAnswerLabel?: string,
   detailLevel?: ExplainLevel,
+  /** Theory/practical: explain just this sub-question (its path, e.g. "(b)"), not the whole question. */
+  partPath?: string,
 ) {
   const { data } = await apiClient.post<ExplainResult>("/ai/explain/mcq", {
     questionId,
     studentAnswerLabel,
     detailLevel,
+    partPath: partPath || undefined,
   });
   return data;
 }

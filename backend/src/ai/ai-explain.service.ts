@@ -8,7 +8,6 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common';
-import { EXPLAIN_DIAGRAM_PROMPT } from './video/diagram-prompt';
 import { InjectRepository } from '@nestjs/typeorm';
 import type Redis from 'ioredis';
 import { DataSource, IsNull, Repository } from 'typeorm';
@@ -28,6 +27,7 @@ import { StudentProfile } from 'src/students/entities/student-profile.entity';
 import { ExamMode, SessionStatus } from 'src/common/enums/enums';
 import { decideExplainAccess, type OpenSessionUse } from './utils/explain-access.util';
 import { PromptContext, learnerPhrase } from './exam-profiles';
+import { PartScope, partScopeLines, resolvePartScope } from './utils/part-scope.util';
 
 // How long "this student already used a free allowance on this exact
 // explanation" is remembered. Re-opening the same question inside this window
@@ -71,7 +71,10 @@ export class AiExplainService {
     //    checking access only on a cache miss would hand every cached
     //    explanation to free users for nothing. The first explanation and
     //    "Explain more" are separate admin rules (free / paid / free allowance).
-    const unlockKey = `ai:explain:unlock:${userId}:${dto.questionId}:${dto.studentAnswerLabel ?? '-'}:${detailLevel}`;
+    // A part-level explanation is a different thing from the whole-question one, so it is cached, and counted
+    // against the free allowance, separately. (studentAnswerLabel is meaningless for written questions.)
+    const scopeLabel = dto.partPath ? `part:${dto.partPath}` : dto.studentAnswerLabel;
+    const unlockKey = `ai:explain:unlock:${userId}:${dto.questionId}:${scopeLabel ?? '-'}:${detailLevel}`;
     const alreadyUnlocked = await this.wasUnlocked(unlockKey);
     await this.rateLimitService.assertFeatureAllowedForTier(
       userId,
@@ -82,6 +85,7 @@ export class AiExplainService {
 
     const question = await this.questionsService.findOne(dto.questionId);
     if (!question) throw new NotFoundException('Question not found.');
+    const part = resolvePartScope(question, dto.partPath); // throws for a part that does not exist
 
     // Every image the model must see to understand this question (question diagram, passage diagram,
     // image options, explanation diagram). Empty for ordinary text questions.
@@ -99,7 +103,7 @@ export class AiExplainService {
     const cachedRow = await this.cacheRepository.findOne({
       where: {
         questionId: dto.questionId,
-        studentAnswerLabel: dto.studentAnswerLabel ?? IsNull(),
+        studentAnswerLabel: scopeLabel ?? IsNull(),
         detailLevel,
       },
     });
@@ -131,7 +135,7 @@ export class AiExplainService {
       candidateType: question.candidateType,
     };
     const basePrompt = await this.promptService.getActivePrompt(AIFeature.SABI_EXPLAIN, promptCtx);
-    const userText = this.buildUserContent(question, dto.studentAnswerLabel, detailLevel, loaded);
+    const userText = this.buildUserContent(question, dto.studentAnswerLabel, detailLevel, loaded, part);
 
     let result;
     try {
@@ -180,7 +184,7 @@ export class AiExplainService {
       await this.cacheRepository.save(
         this.cacheRepository.create({
           questionId: dto.questionId,
-          studentAnswerLabel: dto.studentAnswerLabel ?? null,
+          studentAnswerLabel: scopeLabel ?? null,
           detailLevel,
           explanation: result.text,
           modelId: result.modelConfig.modelId,
@@ -289,6 +293,7 @@ export class AiExplainService {
     studentAnswerLabel: string | undefined,
     detailLevel: 'standard' | 'detailed',
     images: LoadedImage[] = [],
+    part: PartScope | null = null,
   ): string {
     const options = (question.options ?? [])
       .map((o: any) => `${o.label}) ${o.text}`)
@@ -312,12 +317,12 @@ export class AiExplainService {
         : '',
       options ? `Options:\n${options}` : '',
       correctLabel ? `Correct answer: ${correctLabel}` : '',
-      question.modelAnswer
-        ? `Model answer / mark scheme:\n${question.modelAnswer}`
-        : '',
-      existingExplanation
-        ? `Existing explanation on file: ${existingExplanation}`
-        : '',
+      ...(part
+        ? partScopeLines(part, 'explain')
+        : [
+            question.modelAnswer ? `Model answer / mark scheme:\n${question.modelAnswer}` : '',
+            existingExplanation ? `Existing explanation on file: ${existingExplanation}` : '',
+          ]),
       studentAnswerLabel
         ? `The student answered "${studentAnswerLabel}". Explain specifically why that option is wrong (if it is) and why "${correctLabel}" is correct.`
         : correctLabel
@@ -326,7 +331,6 @@ export class AiExplainService {
       'The "explanation on file" (when present) is the official, authoritative explanation. Build on it: ' +
         'never contradict it, never change the correct answer, and do not invent facts it does not support. ' +
         'Write in Markdown (short headings, numbered steps, bullet lists, **bold** key terms); put maths in \\( \\) or \\[ \\] LaTeX.',
-      EXPLAIN_DIAGRAM_PROMPT,
       `Keep the explanation encouraging and easy to follow for ${learnerPhrase({ examType: question.examType })}.`,
     ];
 

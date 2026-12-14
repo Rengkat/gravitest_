@@ -68,6 +68,8 @@ export type AIResult = {
   explanation?: string;
   /** Official mark scheme / model answer, revealed only after grading (practice) or submission (exam). */
   modelAnswer?: string;
+  /** "part" = this sub-question's own answer. "question" = the mark scheme could not be split by part, so this is the whole question's. */
+  modelAnswerScope?: "part" | "question";
   /** Low AI confidence: a human review is pending. Always an AI ESTIMATE, never teacher-verified here. */
   needsReview?: boolean;
 };

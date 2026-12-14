@@ -378,7 +378,8 @@ export default function SubQuestionAnswer({
           {aiResult && (
             <AIResultPanel
               result={aiResult}
-            questionId={subQuestion.questionId}
+              questionId={subQuestion.questionId}
+              partPath={subQuestion.path || undefined}
               modelAnswer={subQuestion.modelAnswer}
               questionText={`${subQuestion.label} ${subQuestion.text}`}
               onToggleSolution={onToggleSolution}
@@ -404,6 +405,7 @@ export default function SubQuestionAnswer({
           <AIResultPanel
             result={aiResult}
             questionId={subQuestion.questionId}
+            partPath={subQuestion.path || undefined}
             modelAnswer={subQuestion.modelAnswer}
             questionText={`${subQuestion.label} ${subQuestion.text}`}
             onToggleSolution={onToggleSolution}

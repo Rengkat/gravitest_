@@ -5,6 +5,7 @@ import { AIResult, ExamMode } from "@/types/examsTypes";
 import { BookOpen, Sparkles } from "lucide-react";
 import { elaborateEssayScore } from "@/lib/api/aiScoring";
 import { explainMcqQuestion } from "@/lib/api/aiExplain";
+import { formatModelAnswer } from "@/lib/theory/formatModelAnswer";
 import ExplainWithAiButton from "@/Components/shared/ExplainWithAiButton";
 import SabiVideoButton from "@/Components/video/SabiVideoButton";
 import RichContent from "@/Components/content/RichContent";
@@ -19,6 +20,7 @@ import MathText from "@/Components/content/MathText";
 export default function AIResultPanel({
   result,
   questionId,
+  partPath,
   modelAnswer,
   questionText,
   onElaborated,
@@ -26,6 +28,8 @@ export default function AIResultPanel({
   result: AIResult;
   /** The question this part belongs to; enables the Sabi Video lesson, as on MCQ questions. */
   questionId?: string | null;
+  /** The sub-question this panel is for (e.g. "(b)"). Explain and Video are limited to THIS part, never the whole question. */
+  partPath?: string;
   modelAnswer?: string;
   /** Context line for the AI dialog (the part's question text). */
   questionText?: string;
@@ -38,6 +42,7 @@ export default function AIResultPanel({
   const barColor = pct >= 70 ? "bg-green-600" : pct >= 50 ? "bg-yellow-500" : "bg-red-500";
   const scoreId = result.id;
   const mark = modelAnswer ?? result.modelAnswer;
+  const wholeScheme = result.modelAnswerScope === "question";
 
   // Bound to this part's score row (which carries the student's answer, the mark scheme and rubric server-side).
   const requestExplanation = useCallback(
@@ -47,12 +52,12 @@ export default function AIResultPanel({
       if (!scoreId && !questionId) throw new Error("There is nothing to explain for this part yet.");
       const text = scoreId
         ? (await elaborateEssayScore(scoreId)).detailedFeedback
-        : (await explainMcqQuestion(questionId as string)).explanation;
+        : (await explainMcqQuestion(questionId as string, undefined, undefined, partPath)).explanation;
       if (!text) throw new Error("The AI returned an empty explanation. Please try again.");
       onElaborated?.(text);
       return text;
     },
-    [scoreId, questionId, onElaborated],
+    [scoreId, questionId, partPath, onElaborated],
   );
 
   return (
@@ -120,10 +125,20 @@ export default function AIResultPanel({
         {/* Same order as an MCQ result: the answer from the database first, then the AI follow-ups under it. */}
         <div className="rounded-xl border border-green-200 bg-green-50 p-4" role="note">
           <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-green-900">
-            <BookOpen size={13} aria-hidden="true" /> Model Answer / Mark Scheme
+            <BookOpen size={13} aria-hidden="true" />{" "}
+            {wholeScheme ? "Mark Scheme (whole question)" : partPath ? `Model Answer — ${partPath}` : "Model Answer / Mark Scheme"}
           </p>
+          {wholeScheme && (
+            <p className="mb-2 text-[12px] text-gray-700">
+              This question’s mark scheme isn’t split by part, so this is the whole scheme — read the part that matches {partPath}.
+            </p>
+          )}
           {mark ? (
-            <RichContent text={mark} legacyMath className="!text-[14px] !leading-relaxed" />
+            <RichContent
+              text={formatModelAnswer(mark, { hideLeadingPartLabel: !wholeScheme && !!partPath })}
+              legacyMath
+              className="!text-[14px] !leading-relaxed"
+            />
           ) : (
             <p className="text-[13px] text-gray-700">
               No model answer is stored for this question yet — use “Explain with Sabi” below.
@@ -136,7 +151,7 @@ export default function AIResultPanel({
             <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-green-900">
               <Sparkles size={13} aria-hidden="true" /> Explanation
             </p>
-            <RichContent text={result.explanation} legacyMath className="!text-[14px] !leading-relaxed" />
+            <RichContent text={formatModelAnswer(result.explanation)} legacyMath className="!text-[14px] !leading-relaxed" />
           </div>
         )}
 
@@ -149,8 +164,9 @@ export default function AIResultPanel({
             />
           )}
           <SabiVideoButton
-            key={`video-${questionId ?? "none"}`}
+            key={`video-${questionId ?? "none"}-${partPath ?? "all"}`}
             questionId={questionId}
+            partPath={partPath}
             questionText={questionText ?? ""}
           />
         </div>

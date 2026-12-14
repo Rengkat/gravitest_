@@ -247,6 +247,7 @@ export default function CBTEssayClientPage({ id }: { id: string }) {
           showSolution: false,
           explanation: score.explanation,
           modelAnswer: score.modelAnswer,
+          modelAnswerScope: score.modelAnswerScope,
           needsReview: score.needsReview,
         };
       } else {
@@ -260,6 +261,7 @@ export default function CBTEssayClientPage({ id }: { id: string }) {
           showSolution: false,
           explanation: score.explanation,
           modelAnswer: score.modelAnswer,
+          modelAnswerScope: score.modelAnswerScope,
           needsReview: score.needsReview,
         };
       }

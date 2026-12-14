@@ -10,6 +10,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import type Redis from 'ioredis';
 import { Repository } from 'typeorm';
+import { PartScope, partScopeLines, resolvePartScope } from './utils/part-scope.util';
 
 import { AiVideoLesson } from './entities/ai-video-lesson.entity';
 import { AiRouterService } from './ai-router.service';
@@ -40,13 +41,10 @@ const MAX_ATTEMPTS = 2;
 // teaching style can never break the JSON the player depends on.
 const OUTPUT_CONTRACT = [
   'Respond with ONLY one valid JSON object — no markdown, no code fences, no text before or after it.',
-  'Shape: {"title": string, "finalAnswer": string, "steps": [{"narration": string, "board": {"type": "text" | "write" | "diagram" | "clear", "text"?: string, "latex"?: string, "items"?: DiagramItem[], "emphasis"?: "normal" | "note" | "heading" | "result"}}]}',
+  'Shape: {"title": string, "finalAnswer": string, "steps": [{"narration": string, "board": {"type": "text" | "write" | "clear", "text"?: string, "latex"?: string, "emphasis"?: "normal" | "note" | "heading" | "result"}}]}',
   'Rules:',
   '- Use 4 to 10 steps. Each step has "narration" (what you SAY, one or two short sentences) and "board" (what you WRITE).',
   '- board.type "text" puts plain words on the board (a heading, a rule, a short note). "write" puts one line of maths on the board as LaTeX in "latex" (no $ signs or delimiters). "clear" wipes the board before a new part — use it rarely, and still give narration.',
-  '- board.type "diagram" DRAWS on the board, and is how you teach constructions, loci, bearings, circle theorems and any figure. Each "diagram" step ADDS its "items" to the drawing already on the board, so build the figure one move per step while you narrate that move (a "clear" step wipes it). Use it whenever the question asks to construct, draw, sketch or locate something, or refers to a figure.',
-  '- Diagram board: 100 wide (x) by 70 high (y), origin bottom-left, y pointing UP. Pick a scale so the whole figure fits (for example 1 cm = 6 board units) and COMPUTE every coordinate exactly with trigonometry, so the lengths and angles on the board are true to the numbers in the question. Angles are degrees measured anticlockwise from the positive x-axis.',
-  '- DiagramItem is one of: {"kind":"point","name":"A","x":10,"y":20} (a dot with its letter); {"kind":"line","x1":0,"y1":0,"x2":40,"y2":0,"dashed":false} (a straight segment; dashed for construction lines); {"kind":"arc","cx":10,"cy":20,"r":30,"from":0,"to":60} (a compass arc or circle about a centre, anticlockwise from "from" to "to"; from 0 to 360 is a full circle); {"kind":"angle","x":10,"y":20,"from":0,"to":120,"label":"120°"} (an angle mark at a vertex); {"kind":"label","x":20,"y":10,"text":"7 cm"} (plain text such as a length). Names and labels are plain text, never LaTeX. At most 14 items per step.',
   '- Narration is spoken aloud by a voice. It must be plain spoken English: never LaTeX, never backslashes, never symbols like ^ _ = ; say "x squared", "equals", "divided by", "square root of".',
   '- Board lines are short — one idea per line, the way a teacher writes on a chalkboard. In LaTeX you may highlight the key part with \\textcolor{#facc15}{...}.',
   '- Step 1 states what the question asks. Build the solution one line at a time. The last step puts the final answer on the board with "emphasis": "result".',
@@ -89,13 +87,16 @@ export class AiVideoService {
   async getLesson(
     userId: string,
     questionId: string,
+    partPath?: string,
   ): Promise<VideoLessonResult> {
     // 0. A lesson walks to the correct answer, so it is refused whenever an explanation would be:
     //    while an exam containing the question is open, and (in practice) until it was attempted.
     await this.explain.assertExplainAllowed(userId, questionId);
 
     // 1. ACCESS FIRST, before the cache, so a cached lesson is never a free pass around the plan rules.
-    const unlockKey = `ai:video:unlock:${userId}:${questionId}`;
+    // One lesson per question, or per sub-question for a part-level request: cached and counted separately.
+    const partKey = partPath ?? '';
+    const unlockKey = `ai:video:unlock:${userId}:${questionId}${partKey ? `:${partKey}` : ''}`;
     const alreadyUnlocked = await this.wasUnlocked(unlockKey);
     await this.rateLimitService.assertFeatureAllowedForTier(userId, 'video', {
       alreadyUnlocked,
@@ -104,6 +105,7 @@ export class AiVideoService {
 
     const question = await this.questionsService.findOne(questionId);
     if (!question) throw new NotFoundException('Question not found.');
+    const part = resolvePartScope(question, partPath); // throws for a part that does not exist
 
     let imageRefs;
     try {
@@ -114,7 +116,7 @@ export class AiVideoService {
     const needsVision = imageRefs.length > 0;
 
     // 2. Shared cache. A lesson for a question with images is only reusable if it was written WITH them.
-    const cached = await this.lessons.findOne({ where: { questionId } });
+    const cached = await this.lessons.findOne({ where: { questionId, partPath: partKey } });
     if (
       cached &&
       cached.schemaVersion === LESSON_SCHEMA_VERSION &&
@@ -140,17 +142,19 @@ export class AiVideoService {
 
     //    Then join the generation already running for this question, or start it. There must be NO await
     //    between the lookup and the set, or two students arriving together would both start one.
-    let pending = this.inflight.get(questionId);
+    const inflightKey = `${questionId}|${partKey}`;
+    let pending = this.inflight.get(inflightKey);
     if (!pending) {
       pending = this.generateAndStore(
         userId,
         question,
         imageRefs,
         needsVision,
+        part,
       ).finally(() => {
-        this.inflight.delete(questionId);
+        this.inflight.delete(inflightKey);
       });
-      this.inflight.set(questionId, pending);
+      this.inflight.set(inflightKey, pending);
     }
     const row = await pending;
     const lesson = await this.audio.withAudio(
@@ -176,6 +180,7 @@ export class AiVideoService {
     question: any,
     imageRefs: ReturnType<AiImageService['collectQuestionImages']>,
     needsVision: boolean,
+    part: PartScope | null = null,
   ): Promise<AiVideoLesson> {
     const questionId: string = question.id;
 
@@ -200,7 +205,7 @@ export class AiVideoService {
       promptCtx,
     );
     const systemPrompt = `${persona}\n\n${OUTPUT_CONTRACT}`;
-    const userText = this.buildUserContent(question, loaded);
+    const userText = this.buildUserContent(question, loaded, part);
 
     const correctLabel: string | null = question.answer?.correctLabel ?? null;
     const correctText: string | null =
@@ -258,16 +263,17 @@ export class AiVideoService {
     // Never cache — and never show — a script that failed validation.
     if (!script) throw this.unavailable();
 
-    return this.store(questionId, script, modelId, needsVision);
+    return this.store(questionId, part?.path ?? '', script, modelId, needsVision);
   }
 
   private async store(
     questionId: string,
+    partPath: string,
     script: LessonScript,
     modelId: string | null,
     visionUsed: boolean,
   ): Promise<AiVideoLesson> {
-    const existing = await this.lessons.findOne({ where: { questionId } });
+    const existing = await this.lessons.findOne({ where: { questionId, partPath } });
     if (existing) {
       Object.assign(existing, {
         script,
@@ -281,6 +287,7 @@ export class AiVideoService {
       return await this.lessons.save(
         this.lessons.create({
           questionId,
+          partPath,
           script,
           modelId,
           visionUsed,
@@ -291,7 +298,7 @@ export class AiVideoService {
     } catch (err) {
       // Another server instance stored one a moment ago: use theirs.
       if ((err as { code?: string }).code === '23505') {
-        const winner = await this.lessons.findOne({ where: { questionId } });
+        const winner = await this.lessons.findOne({ where: { questionId, partPath } });
         if (winner) return winner;
       }
       throw err;
@@ -311,7 +318,7 @@ export class AiVideoService {
     );
   }
 
-  private buildUserContent(question: any, images: LoadedImage[]): string {
+  private buildUserContent(question: any, images: LoadedImage[], part: PartScope | null = null): string {
     const options = (question.options ?? [])
       .map((o: any) => `${o.label}) ${o.text}`)
       .join('\n');
@@ -331,15 +338,15 @@ export class AiVideoService {
         : '',
       options ? `Options:\n${options}` : '',
       correctLabel ? `Correct answer: ${correctLabel}` : '',
-      question.modelAnswer
-        ? `Model answer / mark scheme:\n${question.modelAnswer}`
-        : '',
-      existingExplanation
-        ? `Official explanation on file: ${existingExplanation}`
-        : '',
+      ...(part
+        ? partScopeLines(part, 'teach')
+        : [
+            question.modelAnswer ? `Model answer / mark scheme:\n${question.modelAnswer}` : '',
+            existingExplanation ? `Official explanation on file: ${existingExplanation}` : '',
+          ]),
       correctLabel
         ? `Teach this as a whiteboard lesson that works up to option "${correctLabel}", then briefly shows why each other option is wrong.`
-        : 'This is a written (theory/practical) question. Teach it as a whiteboard lesson: the method step by step, the key points a strong answer must contain, and the most common mistake. If it asks for a construction, drawing or figure, actually DRAW it with "diagram" steps, one construction move at a time (draw the base line, set the compass and draw the arc, mark the intersection, and so on), then state the result.',
+        : 'This is a written (theory/practical) question. Teach it as a whiteboard lesson: the method step by step, the key points a strong answer must contain, and the most common mistake.',
       `Keep it encouraging and easy to follow for ${learnerPhrase({ examType: question.examType })}.`,
     ]
       .filter(Boolean)

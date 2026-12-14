@@ -229,6 +229,8 @@ export interface ScoreAnswerNowResult {
   confidence: number;
   /** Official reference shown only after grading: mark scheme + stored explanation. */
   modelAnswer?: string;
+  /** "part" = this part's own answer; "question" = the scheme could not be split by part (it is the whole question's). */
+  modelAnswerScope?: "part" | "question";
   explanation?: string;
   /** Always an automated estimate — never a teacher-verified grade. */
   gradedBy?: "ai";

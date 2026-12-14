@@ -46,6 +46,11 @@ export class EssayPartDto {
   @Min(0)
   maxScore?: number | null;
 
+  // This part's own worked solution / mark scheme (optional; see part-reference.util).
+  @IsOptional()
+  @IsString()
+  modelAnswer?: string | null;
+
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })

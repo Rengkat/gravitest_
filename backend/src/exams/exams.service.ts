@@ -28,6 +28,7 @@ import {
   AvailableCountQueryDto,
 } from './dto/exam-session.dto';
 import { flattenEssayParts } from 'src/questions/utils/flatten-essay-parts.util';
+import { leafModelAnswer, partReference } from 'src/questions/utils/part-reference.util';
 import { NotificationsService } from 'src/notifications/notifications.service';
 import { isPastDeadline, remainingSeconds } from './utils/exam-timing.util';
 import { ESSAY_PASS_RATIO, percentOf, tallySession, toBreakdowns, type ScoreInput } from './utils/session-score.util';
@@ -452,9 +453,23 @@ export class ExamsService {
 
     // What the student gets to see once this question/part has been graded:
     // the stored (database) explanation and the official mark scheme.
+    // For a part-level request this is THAT PART's mark scheme / stored explanation, never the whole question's.
+    const modelRef =
+      path !== undefined
+        ? partReference(question.modelAnswer, question.structure, path, leafModelAnswer(question.structure, path))
+        : { text: question.modelAnswer ?? null, scope: 'part' as const };
+    const storedExplanation = question.explanations?.[0]?.text;
+    const explanationRef =
+      path !== undefined
+        ? partReference(storedExplanation, question.structure, path)
+        : { text: storedExplanation ?? null, scope: 'part' as const };
     const reveal = {
-      modelAnswer: question.modelAnswer ?? undefined,
-      explanation: question.explanations?.[0]?.text ?? undefined,
+      modelAnswer: modelRef.text ?? undefined,
+      // 'part' = this sub-question's own answer; 'question' = the scheme could not be split by part, so this is the
+      // whole question's (the UI says so rather than presenting it as this part's answer).
+      modelAnswerScope: modelRef.scope,
+      // A stored explanation that can't be isolated is left out rather than shown against the wrong part.
+      explanation: explanationRef.scope === 'part' ? (explanationRef.text ?? undefined) : undefined,
     };
 
     let score: {
@@ -1107,10 +1122,11 @@ export class ExamsService {
    * student left blank score 0 without spending an AI call. Runs a few
    * leaves at a time to keep latency down without bursting the rate limiter.
    *
-   * NOTE: EssayPart has no per-leaf model answer today, so the question's
-   * whole mark scheme is passed as reference for every leaf, with an
-   * instruction to mark only that sub-question. Adding a modelAnswer to
-   * each leaf would tighten this further.
+   * Each leaf is marked against ITS OWN reference: the part's authored
+   * modelAnswer, else its slice of the question's mark scheme cut out by the
+   * part labels (see part-reference.util). Only when the scheme can't be
+   * split is the whole scheme passed, with an instruction to use just the
+   * part that applies.
    */
   private async scoreStructuredAnswer(
     userId: string,
@@ -1151,13 +1167,25 @@ export class ExamsService {
         };
       }
       try {
+        const ref = partReference(
+          question.modelAnswer,
+          question.structure,
+          leaf.path,
+          leafModelAnswer(question.structure, leaf.path),
+        );
+        const scope =
+          `Mark ONLY sub-question ${leaf.path}, worth ${leaf.maxScore} mark(s). ` +
+          (ref.scope === 'part'
+            ? 'The mark scheme below is for THIS sub-question only. '
+            : 'The full mark scheme below covers the whole question — use only the part that applies to this sub-question. ') +
+          "The student's work may be a typed answer, or a photo/drawing that also contains working for OTHER sub-questions of this question: " +
+          'judge ONLY the work that answers this sub-question and ignore the rest. ' +
+          'If there is no attempt at THIS sub-question in what the student submitted, award 0 and say that no working for this sub-question was found.';
         const result = await this.aiScoringService.scoreEssay(userId, {
           questionId: question.id,
-          questionText:
-            `Mark ONLY sub-question ${leaf.path}, worth ${leaf.maxScore} mark(s). The full mark scheme below covers the whole question — use only the part that applies to this sub-question.\n\n` +
-            `${leaf.context ? leaf.context + '\n' : ''}${leaf.label} ${leaf.text}`.trim(),
+          questionText: `${scope}\n\n${leaf.context ? leaf.context + '\n' : ''}${leaf.label} ${leaf.text}`.trim(),
           studentAnswer: text,
-          modelAnswer: question.modelAnswer ?? undefined,
+          modelAnswer: ref.text ?? undefined,
           diagramImageUrls: images.length ? images : undefined,
           maxScore: leaf.maxScore,
           mode,
