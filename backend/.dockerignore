@@ -1,8 +1,11 @@
 node_modules
 dist
+coverage
+.git
+.vscode
 .env
 .env.*
 *.log
-.git
-.vscode
-coverage
+# Stale incremental-build info makes `nest build` think dist/ is already up to date and emit nothing.
+*.tsbuildinfo
+# NOTE: `src` must NOT be listed here — the build stage compiles it (the old file excluded it, which breaks `docker build`).

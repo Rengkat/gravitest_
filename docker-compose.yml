@@ -1,0 +1,170 @@
+# Gravitest — full stack (frontend + API + Postgres + Redis, optional search).
+#
+# Put this file, and .env (copy of .env.example), in the folder that contains
+# the `backend/` and `frontend/` directories, then:
+#
+#   cp .env.example .env            # fill in the REQUIRED values at the top
+#   docker compose up -d --build    # first start builds both images
+#   docker compose logs -f backend  # wait for "Nest application successfully started"
+#
+#   Frontend  http://localhost:3000
+#   API       http://localhost:5000/api/v1      (health: /api/v1/health, Swagger: /api/docs when NODE_ENV != production)
+#
+# Library search (Meilisearch) and AI semantic search (Qdrant) are optional:
+#   docker compose --profile search up -d --build
+#
+# Stop:            docker compose down          (data is kept in named volumes)
+# Wipe all data:   docker compose down -v
+
+name: gravitest
+
+x-healthcheck-node: &node-fetch-health
+  interval: 15s
+  timeout: 5s
+  retries: 5
+
+services:
+  # ── Database ────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-gravitest}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-gravitest}
+    # Bound to localhost only, so you can use psql/pgAdmin without exposing the DB to the network.
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # ── Cache / queues / realtime (BullMQ jobs, Socket.IO adapter, caches) ───
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # AOF so queued jobs survive a restart; `noeviction` because BullMQ must never lose keys under memory pressure.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # ── API (NestJS) ────────────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # Every variable in .env reaches the API; the block below then OVERRIDES the ones that must point at the
+    # other containers (inside Docker, "localhost" is the container itself, not your machine).
+    env_file: .env
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: "5000"
+      DATABASE_HOST: postgres
+      DATABASE_PORT: "5432"
+      DATABASE_USERNAME: ${POSTGRES_USER:-gravitest}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+      DATABASE_NAME: ${POSTGRES_DB:-gravitest}
+      REDIS_URL: ""
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ""
+      REDIS_TLS: "false"
+      MEILISEARCH_HOST: http://meilisearch:7700
+      MEILISEARCH_API_KEY: ${MEILI_MASTER_KEY:-gravitest_dev_meili_key}
+      QDRANT_URL: http://qdrant:6333
+      # Public URLs as the BROWSER sees them (also the CORS origin and the links inside emails).
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      API_URL: ${API_URL:-http://localhost:5000/api/v1}
+      # Fail fast, with a clear message, when a required secret is missing.
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in .env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Set JWT_REFRESH_SECRET in .env}
+      RESEND_API_KEY: ${RESEND_API_KEY:?Set RESEND_API_KEY in .env}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:?Set MAIL_FROM_ADDRESS in .env}
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-false}
+    # The image's default command runs `migration:run` first. That CANNOT build a brand-new database (there is no
+    # initial-schema migration; the first one alters a table that doesn't exist yet), so by default we go straight to
+    # the app, which creates the schema itself on first boot (TypeORM synchronize). Set RUN_MIGRATIONS=true in .env
+    # only when pointing at a database that was created from an older release (e.g. a restored production dump).
+    command:
+      - sh
+      - -c
+      - |
+        if [ "$${RUN_MIGRATIONS}" = "true" ]; then
+          node node_modules/typeorm/cli.js migration:run -d dist/config/typeorm.datasource.js || exit 1
+        fi
+        exec node dist/main
+    ports:
+      - "${BACKEND_PORT:-5000}:5000"
+    # PDF export runs headless Chromium, which needs more shared memory than Docker's 64MB default.
+    shm_size: 1gb
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      start_period: 60s
+      <<: *node-fetch-health
+
+  # ── Web app (Next.js) ───────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # NEXT_PUBLIC_* values are compiled INTO the JavaScript at build time and are called from the user's
+        # browser — so they must be the PUBLIC address of the API (not http://backend:5000).
+        # Changing one means rebuilding:  docker compose up -d --build frontend
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:5000/api/v1}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+        NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: ${NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION:-}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      start_period: 30s
+      <<: *node-fetch-health
+
+  # ── Optional: library search ────────────────────────────────────────────
+  meilisearch:
+    image: getmeili/meilisearch:v1.10
+    profiles: ["search"]
+    restart: unless-stopped
+    environment:
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-gravitest_dev_meili_key}
+      MEILI_ENV: ${MEILI_ENV:-development}
+    ports:
+      - "127.0.0.1:7700:7700"
+    volumes:
+      - meili_data:/meili_data
+
+  # ── Optional: AI semantic search / recommendations ──────────────────────
+  qdrant:
+    image: qdrant/qdrant:v1.11.0
+    profiles: ["search"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+volumes:
+  postgres_data:
+  redis_data:
+  meili_data:
+  qdrant_data:

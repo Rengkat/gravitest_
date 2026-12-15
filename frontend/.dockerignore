@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+coverage
+.git
+.vscode
+.env
+.env.*
+*.log
+*.tsbuildinfo
+# Nested stray copy that sometimes ends up inside zips
+frontend
