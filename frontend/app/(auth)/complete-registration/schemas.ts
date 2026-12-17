@@ -1,50 +1,33 @@
 import { z } from "zod";
+import { SECONDARY_EXAMS, MAX_PROFESSIONAL_EXAMS } from "./constants";
 
-// ─── STEP 1: PERSONAL INFORMATION ───────────────────────────
-export const personalInfoSchema = z.object({
-  firstName: z
+// One schema per wizard step. Secondary and professional learners answer different
+// questions, so each track has its own background and goals schemas.
+
+const nameField = (label: string) =>
+  z
     .string()
-    .min(2, "First name must be at least 2 characters")
-    .max(50, "First name is too long")
-    .regex(/^[a-zA-Z\s'-]+$/, "First name can only contain letters, hyphens, and apostrophes"),
+    .trim()
+    .min(1, `${label} is required`)
+    .max(50, `${label} is too long`)
+    .regex(/^[\p{L}\s'.-]+$/u, `${label} can only contain letters, spaces, hyphens and apostrophes`);
 
-  lastName: z
-    .string()
-    .min(2, "Last name must be at least 2 characters")
-    .max(50, "Last name is too long")
-    .regex(/^[a-zA-Z\s'-]+$/, "Last name can only contain letters, hyphens, and apostrophes"),
-
-  dateOfBirth: z
-    .string()
-    .min(1, "Date of birth is required")
-    .refine((val) => {
-      const date = new Date(val);
-      const now = new Date();
-      const age = now.getFullYear() - date.getFullYear();
-      return age >= 10 && age <= 60;
-    }, "You must be between 10 and 60 years old"),
-
-  gender: z.enum(["male", "female"], {
-    message: "Please select a gender",
+// ─── STEP: ABOUT YOU (both tracks) ───────────────────────────
+// Name and email were collected at sign-up, so the form only asks for what is missing.
+export const aboutSchema = z.object({
+  firstName: nameField("First name"),
+  lastName: nameField("Last name"),
+  gender: z.enum(["male", "female"]).optional(),
+  accountType: z.enum(["student", "professional_student"], {
+    message: "Please choose how you will use Gravitest",
   }),
-
-  phoneNumber: z
-    .string()
-    .min(1, "Phone number is required")
-    .regex(
-      /^(\+234|0)(7|8|9)(0|1)\d{8}$/,
-      "Enter a valid Nigerian phone number (e.g. 08012345678)",
-    ),
-
-  stateOfResidence: z.string().min(1, "Please select your state"),
-
-  lga: z.string().min(2, "LGA must be at least 2 characters").max(80, "LGA name is too long"),
 });
 
-// ─── STEP 2: ACADEMIC INFORMATION ───────────────────────────
-export const academicInfoSchema = z.object({
+// ─── SECONDARY: BACKGROUND ───────────────────────────────────
+export const secondaryBackgroundSchema = z.object({
   currentSchool: z
     .string()
+    .trim()
     .min(3, "School name must be at least 3 characters")
     .max(120, "School name is too long"),
 
@@ -54,7 +37,7 @@ export const academicInfoSchema = z.object({
     .string()
     .min(1, "Please select your graduation year")
     .refine((val) => {
-      const year = parseInt(val);
+      const year = parseInt(val, 10);
       const now = new Date().getFullYear();
       return year >= now && year <= now + 10;
     }, "Please select a valid graduation year"),
@@ -65,31 +48,90 @@ export const academicInfoSchema = z.object({
     .max(6, "You can select up to 6 subjects"),
 });
 
-// ─── STEP 3: EXAM GOALS ─────────────────────────────────────
-export const examGoalsSchema = z.object({
-  examTargets: z.array(z.string()).min(1, "Select at least one exam target"),
+// ─── SECONDARY: GOALS ────────────────────────────────────────
+const SECONDARY_EXAM_IDS = SECONDARY_EXAMS.map((e) => e.id) as [string, ...string[]];
 
+export const secondaryGoalsSchema = z
+  .object({
+    examTargets: z.array(z.enum(SECONDARY_EXAM_IDS)).min(1, "Select at least one exam target"),
+    targetScore: z.string().min(1, "Target score is required"),
+    targetCourse: z.string().trim().max(120, "Course name is too long"),
+  })
+  .superRefine((val, ctx) => {
+    const score = parseInt(val.targetScore, 10);
+    // JAMB is scored out of 400; WAEC / NECO / Post-UTME goals are percentages.
+    const max = val.examTargets.includes("jamb") ? 400 : 100;
+    if (Number.isNaN(score) || score < 1 || score > max) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["targetScore"],
+        message: `Enter a score between 1 and ${max}`,
+      });
+    }
+    // A course only matters to students heading into university admission.
+    const needsCourse = val.examTargets.includes("jamb") || val.examTargets.includes("post-utme");
+    if (needsCourse && val.targetCourse.length < 3) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["targetCourse"],
+        message: "Target course must be at least 3 characters",
+      });
+    }
+  });
+
+// ─── PROFESSIONAL: BACKGROUND ────────────────────────────────
+export const professionalBackgroundSchema = z
+  .object({
+    /** Professional exam ids from the catalogue (e.g. "ICAN"). */
+    examTargets: z
+      .array(z.string())
+      .min(1, "Select the professional exam you are preparing for")
+      .max(MAX_PROFESSIONAL_EXAMS, `Pick up to ${MAX_PROFESSIONAL_EXAMS} exams`),
+    /** Level / stage the learner is at, per selected exam: { ICAN: "SKILLS" }. */
+    levels: z.record(z.string(), z.string()),
+    /** Papers to prioritise, as subject labels from the catalogue. */
+    focusSubjects: z.array(z.string()).max(6, "You can select up to 6 papers"),
+  })
+  .superRefine((val, ctx) => {
+    if (val.examTargets.some((id) => !val.levels[id])) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["levels"],
+        message: "Choose your level for each exam",
+      });
+    }
+  });
+
+// ─── PROFESSIONAL: GOALS ─────────────────────────────────────
+export const professionalGoalsSchema = z.object({
+  /** ISO date (yyyy-MM-dd) of the sitting the learner is aiming for. Optional. */
+  examDate: z
+    .string()
+    .optional()
+    .refine((val) => !val || !Number.isNaN(Date.parse(val)), "Enter a valid date"),
+  /** Target percentage. Optional. */
   targetScore: z
     .string()
-    .min(1, "Target score is required")
+    .optional()
     .refine((val) => {
-      const n = parseInt(val);
-      return !isNaN(n) && n >= 1 && n <= 400;
-    }, "Enter a score between 1 and 400"),
-
-  targetCourse: z
-    .string()
-    .min(3, "Target course must be at least 3 characters")
-    .max(120, "Course name is too long"),
+      if (!val) return true;
+      const n = parseInt(val, 10);
+      return !Number.isNaN(n) && n >= 1 && n <= 100;
+    }, "Enter a score between 1 and 100"),
 });
 
-// ─── COMBINED (for final submission) ────────────────────────
-export const fullRegistrationSchema = personalInfoSchema
-  .merge(academicInfoSchema)
-  .merge(examGoalsSchema);
-
 // ─── INFERRED TYPES ──────────────────────────────────────────
-export type PersonalInfoData = z.infer<typeof personalInfoSchema>;
-export type AcademicInfoData = z.infer<typeof academicInfoSchema>;
-export type ExamGoalsData = z.infer<typeof examGoalsSchema>;
-export type FullRegistration = z.infer<typeof fullRegistrationSchema>;
+export type AboutData = z.infer<typeof aboutSchema>;
+export type SecondaryBackgroundData = z.infer<typeof secondaryBackgroundSchema>;
+export type SecondaryGoalsData = z.infer<typeof secondaryGoalsSchema>;
+export type ProfessionalBackgroundData = z.infer<typeof professionalBackgroundSchema>;
+export type ProfessionalGoalsData = z.infer<typeof professionalGoalsSchema>;
+
+/** Everything collected so far. Each step fills in its own slice. */
+export interface RegistrationDraft {
+  about?: AboutData;
+  secondaryBackground?: SecondaryBackgroundData;
+  secondaryGoals?: SecondaryGoalsData;
+  professionalBackground?: ProfessionalBackgroundData;
+  professionalGoals?: ProfessionalGoalsData;
+}

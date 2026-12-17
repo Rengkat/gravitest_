@@ -1,57 +1,30 @@
-import { User, GraduationCap, Target } from "lucide-react";
+import { User, GraduationCap, Briefcase, Target, type LucideIcon } from "lucide-react";
 
-// ─── STEP DEFINITIONS ────────────────────────────────────────
-export const REGISTRATION_STEPS = [
-  { number: 1 as const, title: "Personal Info", icon: User },
-  { number: 2 as const, title: "Academic Info", icon: GraduationCap },
-  { number: 3 as const, title: "Exam Goals", icon: Target },
-] as const;
+// ─── TRACKS & STEPS ──────────────────────────────────────────
+// Gravitest serves two kinds of learner. The track decides which questions the wizard asks.
+export type Track = "secondary" | "professional";
 
-export type StepNumber = (typeof REGISTRATION_STEPS)[number]["number"];
+export type StepKey = "about" | "background" | "goals";
 
-// ─── NIGERIAN STATES ─────────────────────────────────────────
-export const NIGERIAN_STATES = [
-  "Abia",
-  "Adamawa",
-  "Akwa Ibom",
-  "Anambra",
-  "Bauchi",
-  "Bayelsa",
-  "Benue",
-  "Borno",
-  "Cross River",
-  "Delta",
-  "Ebonyi",
-  "Edo",
-  "Ekiti",
-  "Enugu",
-  "Gombe",
-  "Imo",
-  "Jigawa",
-  "Kaduna",
-  "Kano",
-  "Katsina",
-  "Kebbi",
-  "Kogi",
-  "Kwara",
-  "Lagos",
-  "Nasarawa",
-  "Niger",
-  "Ogun",
-  "Ondo",
-  "Osun",
-  "Oyo",
-  "Plateau",
-  "Rivers",
-  "Sokoto",
-  "Taraba",
-  "Yobe",
-  "Zamfara",
-  "FCT Abuja",
-] as const;
+export const STEP_META: Record<Track, Record<StepKey, { title: string; icon: LucideIcon }>> = {
+  secondary: {
+    about: { title: "About You", icon: User },
+    background: { title: "Academic Info", icon: GraduationCap },
+    goals: { title: "Exam Goals", icon: Target },
+  },
+  professional: {
+    about: { title: "About You", icon: User },
+    background: { title: "Your Profession", icon: Briefcase },
+    goals: { title: "Exam Goals", icon: Target },
+  },
+};
 
-// ─── EXAM TYPES ──────────────────────────────────────────────
-export const EXAM_TYPES = [
+/** Most professional bodies a learner can prepare for at once (keeps recommendations focused). */
+export const MAX_PROFESSIONAL_EXAMS = 3;
+
+// ─── SECONDARY EXAM TARGETS ──────────────────────────────────
+// Professional bodies come from the professional catalogue (lib/constants/professional-exams.ts).
+export const SECONDARY_EXAMS = [
   {
     id: "jamb",
     label: "JAMB UTME",
@@ -75,18 +48,6 @@ export const EXAM_TYPES = [
     label: "Post-UTME",
     description: "University entrance screening test",
     color: "#d97706",
-  },
-  {
-    id: "ican",
-    label: "ICAN",
-    description: "Institute of Chartered Accountants of Nigeria",
-    color: "#dc2626",
-  },
-  {
-    id: "nmcn",
-    label: "NMCN",
-    description: "Nursing and Midwifery Council of Nigeria",
-    color: "#0284c7",
   },
 ] as const;
 

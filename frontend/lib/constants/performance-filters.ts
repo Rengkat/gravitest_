@@ -1,5 +1,6 @@
 import { EXAM_GROUPS, type ExamGroup } from "@/lib/constants/exam-types";
 import { SUBJECTS } from "@/lib/constants/practice";
+import { getProfessionalExamSubjects } from "@/lib/constants/professional-exams";
 import { SUBJECT_LABEL_TO_ENUM } from "@/utils/subjectMapping";
 import { EXAM_LABELS } from "@/utils/config";
 import type { ExamType } from "@/utils/enums";
@@ -25,12 +26,14 @@ function dedupeSort(labels: string[]): SubjectFilterOption[] {
 
 /**
  * Subjects offered for the chosen exam. "all" lists every subject; a specific exam lists only its own
- * (a professional exam's subjects are the union of its levels, e.g. ICAN_FOUNDATION + ICAN_SKILLS ...).
+ * (a professional exam's subjects are the union of its levels' papers, from the professional catalogue).
  * A body with no subject list (its questions are not split by subject) gets an empty list.
  */
 export function subjectOptionsForExam(exam: string): SubjectFilterOption[] {
   if (exam === "all") return dedupeSort(Object.values(SUBJECTS).flat());
   const key = exam.toUpperCase();
+  const professional = getProfessionalExamSubjects(key);
+  if (professional.length > 0) return dedupeSort(professional);
   const labels = Object.entries(SUBJECTS)
     .filter(([k]) => k === key || k.startsWith(`${key}_`))
     .flatMap(([, v]) => v);

@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, IsNull, Repository } from 'typeorm';
+import { User } from 'src/user/entities/user.entity';
+import { UserRole } from 'src/common/enums/enums';
 import { LeaderboardEntry } from './types/students.types';
 import { buildPerformance, PerfFilters } from './utils/performance.util';
 import { StudentProfile } from './entities/student-profile.entity';
@@ -99,14 +101,56 @@ export class StudentsService {
   }
 
   async findByUserId(userId: string): Promise<StudentProfile> {
-    const profile = await this.profileRepo
+    const profile =
+      (await this.loadProfileByUserId(userId)) ??
+      (await this.createMissingProfile(userId));
+    if (!profile)
+      throw new NotFoundException(`No student profile for user "${userId}".`);
+    return profile;
+  }
+
+  private loadProfileByUserId(userId: string): Promise<StudentProfile | null> {
+    return this.profileRepo
       .createQueryBuilder('p')
       .leftJoinAndSelect('p.weakTopics', 'weakTopics')
       .where('p.user_id = :userId', { userId })
       .getOne();
-    if (!profile)
-      throw new NotFoundException(`No student profile for user "${userId}".`);
-    return profile;
+  }
+
+  /**
+   * A learner account should always have a profile, but accounts created through social login
+   * before profiles were provisioned there do not. Create it on first use so those users are not
+   * locked out. Returns null for users who are not learners (admins), which stays a 404.
+   */
+  private async createMissingProfile(
+    userId: string,
+  ): Promise<StudentProfile | null> {
+    const user = await this.dataSource
+      .getRepository(User)
+      .findOne({ where: { id: userId, deletedAt: IsNull() } });
+    if (
+      !user ||
+      (user.role !== UserRole.STUDENT &&
+        user.role !== UserRole.PROFESSIONAL_STUDENT)
+    ) {
+      return null;
+    }
+    try {
+      await this.profileRepo.save(
+        this.profileRepo.create({
+          user,
+          totalXp: 0,
+          level: 1,
+          levelTitle: 'Beginner',
+          currentStreak: 0,
+          longestStreak: 0,
+        }),
+      );
+    } catch (error: any) {
+      // 23505: another request created it first — that is fine, load theirs.
+      if (error?.code !== '23505') throw error;
+    }
+    return this.loadProfileByUserId(userId);
   }
 
   // ─── LIST / SEARCH (admin) ────────────────────────────────────────────────
@@ -173,7 +217,9 @@ export class StudentsService {
    * was always empty. It is now worked out from the topic scores in the student's recent completed sessions
    * (last 90 days, at least 5 questions per topic, below 60%), weakest first.
    */
-  private async deriveWeakTopics(profileId: string): Promise<DerivedWeakTopic[]> {
+  private async deriveWeakTopics(
+    profileId: string,
+  ): Promise<DerivedWeakTopic[]> {
     const now = new Date();
     const days = 90;
     const sessions = await this.sessionRepo
@@ -943,7 +989,9 @@ export class StudentsService {
   // today or yesterday (today's session is still to come → streak is alive).
   private effectiveStreak(profile: StudentProfile): number {
     if (!profile.lastStudyDate) return 0;
-    const lastStudy = new Date(profile.lastStudyDate).toISOString().split('T')[0];
+    const lastStudy = new Date(profile.lastStudyDate)
+      .toISOString()
+      .split('T')[0];
     const today = studyDay();
     return lastStudy === today || lastStudy === previousDay(today)
       ? profile.currentStreak

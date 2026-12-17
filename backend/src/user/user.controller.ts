@@ -38,6 +38,7 @@ import {
 } from './dto/update-user.dto';
 import { UpdateUserSettingsDto } from './dto/update-user-settings.dto';
 import { UserFilterDto } from './dto/user-filter.dto';
+import { CompleteOnboardingDto } from './dto/complete-onboarding.dto';
 import {
   UserResponseDto,
   CreateUserResponseDto,
@@ -49,7 +50,10 @@ import { DeactivationType, UserRole } from 'src/common/enums/enums';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { UserId } from 'src/auth/decorators/current-user.decorator';
 import { Roles } from 'src/auth/decorators/roles.decorator';
-import { StorageService, InvalidUploadError } from 'src/storage/storage.service';
+import {
+  StorageService,
+  InvalidUploadError,
+} from 'src/storage/storage.service';
 
 @ApiTags('Users')
 @UseGuards(JwtAuthGuard)
@@ -88,16 +92,22 @@ export class UserController {
     summary: 'Mark the post-verification onboarding wizard as complete',
     description:
       'Called by the frontend once /complete-registration has successfully ' +
-      'saved personal, academic, and exam-goal details. Idempotent.',
+      'saved personal, academic, and exam-goal details. Idempotent. Social-login users pass ' +
+      '`accountType` to choose between the secondary-school and professional tracks.',
   })
   @ApiOkResponse({ type: UserResponseDto })
-  completeOnboarding(@UserId() userId: string) {
-    return this.usersService.completeOnboarding(userId);
+  completeOnboarding(
+    @UserId() userId: string,
+    @Body() dto: CompleteOnboardingDto,
+  ) {
+    return this.usersService.completeOnboarding(userId, dto?.accountType);
   }
 
   @Post('me/avatar')
   @HttpCode(HttpStatus.OK)
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }),
+  )
   @ApiOperation({
     summary: 'Upload my avatar',
     description:
@@ -106,7 +116,10 @@ export class UserController {
       "'avatars' folder with its own tight size limit — see StorageService.",
   })
   @ApiOkResponse({ type: UserResponseDto })
-  async uploadAvatar(@UserId() userId: string, @UploadedFile() file: Express.Multer.File) {
+  async uploadAvatar(
+    @UserId() userId: string,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
     if (!file) throw new BadRequestException('No file provided');
     try {
       const result = await this.storageService.uploadBuffer({
@@ -117,7 +130,8 @@ export class UserController {
       });
       return this.usersService.updateProfile(userId, { avatar: result.url });
     } catch (err) {
-      if (err instanceof InvalidUploadError) throw new BadRequestException(err.message);
+      if (err instanceof InvalidUploadError)
+        throw new BadRequestException(err.message);
       throw err;
     }
   }

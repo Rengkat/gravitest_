@@ -11,6 +11,8 @@ export interface BackendUserProfile {
   email: string;
   phoneNumber?: string | null;
   role: string;
+  /** How the account was created: 'email' | 'local' | 'google' | 'facebook' | 'phone'. */
+  authProvider?: string;
   isActive: boolean;
   isEmailVerified: boolean;
   isPhoneVerified: boolean;
@@ -71,11 +73,17 @@ export async function deactivateAccount(): Promise<{ message: string }> {
   return data;
 }
 
-// Called once at the end of /complete-registration, after personal +
-// academic + exam-goal details are saved. Flips isOnboarded to true so the
-// user is never sent back through the wizard.
-export async function completeOnboarding(): Promise<BackendUserProfile> {
-  const { data } = await apiClient.patch("/users/me/complete-onboarding");
+// Called once at the end of /complete-registration (or when the user skips it).
+// Flips isOnboarded to true so the user is never sent back through the wizard.
+// Social-login users also pass the learner track they picked; the backend applies it only
+// while the user is not yet onboarded.
+export type AccountType = "student" | "professional_student";
+
+export async function completeOnboarding(accountType?: AccountType): Promise<BackendUserProfile> {
+  const { data } = await apiClient.patch(
+    "/users/me/complete-onboarding",
+    accountType ? { accountType } : {},
+  );
   return data;
 }
 

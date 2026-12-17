@@ -16,7 +16,7 @@ import {
   ChangePasswordDto,
   UpdateUserDto,
 } from './dto/update-user.dto';
-import { DataSource, IsNull, Repository } from 'typeorm';
+import { DataSource, EntityManager, IsNull, Repository } from 'typeorm';
 import * as crypto from 'crypto';
 import { User } from './entities/user.entity';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -45,6 +45,7 @@ import { UserSettings } from './entities/user-settings.entity';
 import { UserNotificationPreferences } from '../notifications/entities/user-notification-preferences.entity';
 import { Subscription } from 'src/subscriptions/entities/subscription.entity';
 import { StudentProfile } from 'src/students/entities/student-profile.entity';
+import { OnboardingAccountType } from './dto/complete-onboarding.dto';
 
 @Injectable()
 export class UserService {
@@ -128,31 +129,102 @@ export class UserService {
         deletedAt: IsNull(),
       } as any,
     });
-    if (existingByProviderId) return existingByProviderId;
+    if (existingByProviderId) {
+      return this.ensureAccountRecords(existingByProviderId);
+    }
 
     const existingByEmail = await this.findByEmail(params.email);
     if (existingByEmail) {
       (existingByEmail as any)[providerIdColumn] = params.providerId;
-      return this.userRepository.save(existingByEmail);
+      const linked = await this.userRepository.save(existingByEmail);
+      return this.ensureAccountRecords(linked);
     }
 
     const randomPasswordHash = await this.hashProvider.hashPassword(
       `oauth:${params.provider}:${crypto.randomUUID()}:${Date.now()}`,
     );
 
-    const user = this.userRepository.create({
-      email: this.normalizeEmail(params.email),
-      firstName: params.firstName || 'User',
-      lastName: params.lastName || '',
-      passwordHash: randomPasswordHash,
-      authProvider: params.provider,
-      [providerIdColumn]: params.providerId,
-      avatarUrl: params.avatarUrl ?? null,
-      isEmailVerified: true, // the provider already verified this email
-      role: UserRole.STUDENT,
+    // The user row and everything every account needs (settings, notification
+    // preferences, free subscription, student profile) are created together, exactly
+    // like email sign-up, so a social-login user is never left half-provisioned.
+    return this.dataSource.transaction(async (manager) => {
+      const saved = await manager.save(
+        User,
+        manager.create(User, {
+          email: this.normalizeEmail(params.email),
+          firstName: params.firstName || 'User',
+          lastName: params.lastName || '',
+          passwordHash: randomPasswordHash,
+          authProvider: params.provider,
+          [providerIdColumn]: params.providerId,
+          avatarUrl: params.avatarUrl ?? null,
+          isEmailVerified: true, // the provider already verified this email
+          role: UserRole.STUDENT,
+        } as Partial<User>),
+      );
+      await this.provisionAccountRecords(manager, saved);
+      return saved;
     });
+  }
 
-    return this.userRepository.save(user);
+  /**
+   * Creates the supporting records every account needs, skipping any that already exist,
+   * so it is safe for new sign-ups and for repairing accounts created before this existed.
+   * Learner roles also get a StudentProfile.
+   */
+  private async provisionAccountRecords(
+    manager: EntityManager,
+    user: User,
+  ): Promise<void> {
+    const owned = { where: { user: { id: user.id } } };
+
+    if (!(await manager.exists(UserSettings, owned))) {
+      await manager.save(UserSettings, manager.create(UserSettings, { user }));
+    }
+    if (!(await manager.exists(UserNotificationPreferences, owned))) {
+      await manager.save(
+        UserNotificationPreferences,
+        manager.create(UserNotificationPreferences, { user }),
+      );
+    }
+    if (!(await manager.exists(Subscription, owned))) {
+      await manager.save(
+        Subscription,
+        manager.create(Subscription, {
+          user,
+          tier: SubscriptionTier.FREE,
+          status: SubscriptionStatus.ACTIVE,
+          startedAt: new Date(),
+          expiresAt: null,
+          autoRenew: false,
+        }),
+      );
+    }
+    if (
+      (user.role === UserRole.STUDENT ||
+        user.role === UserRole.PROFESSIONAL_STUDENT) &&
+      !(await manager.exists(StudentProfile, owned))
+    ) {
+      await manager.save(
+        StudentProfile,
+        manager.create(StudentProfile, {
+          user,
+          totalXp: 0,
+          level: 1,
+          levelTitle: 'Beginner',
+          currentStreak: 0,
+          longestStreak: 0,
+        }),
+      );
+    }
+  }
+
+  /** Repairs an existing account that is missing its supporting records (see provisionAccountRecords). */
+  private async ensureAccountRecords(user: User): Promise<User> {
+    await this.dataSource.transaction((manager) =>
+      this.provisionAccountRecords(manager, user),
+    );
+    return user;
   }
 
   /**
@@ -223,8 +295,22 @@ export class UserService {
   // Marks the post-verification onboarding wizard (personal + academic +
   // exam-goals steps on /complete-registration) as done. Idempotent — safe
   // to call even if already onboarded.
-  async completeOnboarding(id: string): Promise<UserResponseDto> {
+  async completeOnboarding(
+    id: string,
+    accountType?: OnboardingAccountType,
+  ): Promise<UserResponseDto> {
     const user = await this.findActiveById(id);
+
+    // Social-login sign-ups start as "student" because the provider never asks which track
+    // they are on. Let them pick once, while onboarding — never after, and never for admins.
+    const isLearner =
+      user.role === UserRole.STUDENT ||
+      user.role === UserRole.PROFESSIONAL_STUDENT;
+    if (accountType && isLearner && !user.isOnboarded) {
+      user.role = accountType as UserRole;
+    }
+
+    await this.ensureAccountRecords(user);
     user.completeOnboarding();
     const saved = await this.userRepository.save(user);
     return this.toUserDto(saved);

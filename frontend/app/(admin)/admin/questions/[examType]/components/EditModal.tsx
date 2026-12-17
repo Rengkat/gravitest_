@@ -17,7 +17,7 @@ import {
   CANDIDATE_TYPE_CONFIG,
   isCandidateTypeExam,
 } from "@/utils/config";
-import { ALL_SUBJECTS } from "@/lib/constants/subjects";
+import { professionalQuestionTypes, subjectOptionsForExam } from "@/lib/admin/examScope";
 import * as questionsApi from "@/lib/api/questions";
 import * as passagesApi from "@/lib/api/passages";
 import { extractErrorMessage } from "@/lib/api/client";
@@ -247,7 +247,7 @@ export function EditModal({ question, onClose, onSaved }: Props) {
                 value={form.subject}
                 onChange={(e) => set("subject", e.target.value)}
                 className={inputCls}>
-                {ALL_SUBJECTS.map((s) => (
+                {subjectOptionsForExam(question.examType, form.subject).map((s) => (
                   <option key={s.value} value={s.value}>
                     {s.label}
                   </option>
@@ -309,11 +309,16 @@ export function EditModal({ question, onClose, onSaved }: Props) {
                 value={form.type}
                 onChange={(e) => set("type", e.target.value as QuestionType)}
                 className={inputCls}>
-                {Object.entries(TYPE_CONFIG).map(([k, c]) => (
-                  <option key={k} value={k}>
-                    {c.label}
-                  </option>
-                ))}
+                {Object.entries(TYPE_CONFIG)
+                  .filter(([k]) => {
+                    const allowed = professionalQuestionTypes(question.examType);
+                    return !allowed || allowed.includes(k as QuestionType) || k === form.type;
+                  })
+                  .map(([k, c]) => (
+                    <option key={k} value={k}>
+                      {c.label}
+                    </option>
+                  ))}
               </select>
             </div>
             <div>

@@ -24,6 +24,13 @@ export {
   ChangePasswordDto,
 } from './update-user.dto';
 
+// ── Onboarding ───────────────────────────────
+export {
+  CompleteOnboardingDto,
+  ONBOARDING_ACCOUNT_TYPES,
+  OnboardingAccountType,
+} from './complete-onboarding.dto';
+
 // ── Response shapes ──────────────────────────
 export { UserResponseDto, UserSummaryDto } from './user-response.dto';
 

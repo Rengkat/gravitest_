@@ -25,7 +25,10 @@ export interface ExamProfile {
 }
 
 // Used when there is no exam context at all — identical to the original hardcoded wording.
-export const DEFAULT_PROFILE: Pick<ExamProfile, 'audience' | 'learner' | 'examiner'> = {
+export const DEFAULT_PROFILE: Pick<
+  ExamProfile,
+  'audience' | 'learner' | 'examiner'
+> = {
   audience: 'Nigerian secondary school and JAMB/WAEC/NECO students',
   learner: 'a Nigerian secondary school / JAMB student',
   examiner: 'Nigerian secondary school and JAMB examiner',
@@ -41,21 +44,24 @@ const MARKING_SCHEME_GUIDANCE =
 const PROFILES: Partial<Record<ExamType, ExamProfile>> = {
   [ExamType.WAEC]: {
     name: 'WAEC',
-    audience: 'Nigerian secondary school students preparing for the WAEC (WASSCE) examination',
+    audience:
+      'Nigerian secondary school students preparing for the WAEC (WASSCE) examination',
     learner: 'a Nigerian secondary school student preparing for WAEC',
     examiner: 'WAEC examiner',
     guidance: `Follow WAEC conventions. ${MARKING_SCHEME_GUIDANCE}`,
   },
   [ExamType.NECO]: {
     name: 'NECO',
-    audience: 'Nigerian secondary school students preparing for the NECO (SSCE) examination',
+    audience:
+      'Nigerian secondary school students preparing for the NECO (SSCE) examination',
     learner: 'a Nigerian secondary school student preparing for NECO',
     examiner: 'NECO examiner',
     guidance: `Follow NECO conventions. ${MARKING_SCHEME_GUIDANCE}`,
   },
   [ExamType.NABTEB]: {
     name: 'NABTEB',
-    audience: 'Nigerian technical and business school students preparing for the NABTEB examination',
+    audience:
+      'Nigerian technical and business school students preparing for the NABTEB examination',
     learner: 'a Nigerian technical or business student preparing for NABTEB',
     examiner: 'NABTEB examiner',
     guidance:
@@ -74,7 +80,8 @@ const PROFILES: Partial<Record<ExamType, ExamProfile>> = {
   },
   [ExamType.JUNIOR_NECO]: {
     name: 'Junior NECO',
-    audience: 'junior secondary students preparing for the Junior NECO examination',
+    audience:
+      'junior secondary students preparing for the Junior NECO examination',
     learner: 'a junior secondary student preparing for Junior NECO',
     examiner: 'Junior NECO examiner',
     guidance:
@@ -104,7 +111,8 @@ const PROFILES: Partial<Record<ExamType, ExamProfile>> = {
   },
   [ExamType.COMMON_ENTRANCE]: {
     name: 'Common Entrance',
-    audience: 'primary school pupils preparing for the Common Entrance examination',
+    audience:
+      'primary school pupils preparing for the Common Entrance examination',
     learner: 'a primary school pupil preparing for Common Entrance',
     examiner: 'Common Entrance examiner',
     guidance:
@@ -114,12 +122,16 @@ const PROFILES: Partial<Record<ExamType, ExamProfile>> = {
 
 // Professional bodies: adult candidates, technical register. One shared template, per-body details here.
 const PROFESSIONAL_BODIES: Partial<
-  Record<ExamType, { name: string; full: string; domain: string; extra?: string }>
+  Record<
+    ExamType,
+    { name: string; full: string; domain: string; extra?: string }
+  >
 > = {
   [ExamType.ICAN]: {
     name: 'ICAN',
     full: 'Institute of Chartered Accountants of Nigeria',
-    domain: 'accounting, auditing, taxation, financial reporting and business law',
+    domain:
+      'accounting, auditing, taxation, financial reporting and business law',
     extra:
       'Show workings for computations (method earns marks) and name the applicable standard or statute, ' +
       'for example the relevant IFRS/IAS or tax law.',
@@ -136,56 +148,90 @@ const PROFESSIONAL_BODIES: Partial<
     name: 'CIPM',
     full: 'Chartered Institute of Personnel Management of Nigeria',
     domain: 'human resource management',
+    extra:
+      'CIPM papers are fast, objective workplace scenarios: pick the answer that complies with Nigerian ' +
+      'labour law and good HR practice, and say why. Show the working for HR metrics calculations such as ' +
+      'turnover and absenteeism rates.',
   },
   [ExamType.NIM]: {
     name: 'NIM',
     full: 'Nigerian Institute of Management (Chartered)',
     domain: 'management',
+    extra:
+      'Proficiency papers are timed objective questions on management principles, ethics, project ' +
+      'management and operations research. Professional papers also expect structured essays and ' +
+      'organisational case-study analysis.',
   },
   [ExamType.NIESV]: {
     name: 'NIESV',
     full: 'Nigerian Institution of Estate Surveyors and Valuers',
     domain: 'estate surveying, valuation and property management',
+    extra:
+      'Show valuation workings step by step (method, capitalisation rate, adjustments) and cite the relevant ' +
+      'land tenure or compulsory acquisition law. Applied questions are judged on how you would handle the ' +
+      'transaction as a practising surveyor.',
   },
   [ExamType.CIBN]: {
     name: 'CIBN',
     full: 'Chartered Institute of Bankers of Nigeria',
     domain: 'banking and finance',
+    extra:
+      'Show workings for banking computations and credit or balance-sheet analysis. Tie answers to Nigerian ' +
+      'banking practice and CBN regulation, and for higher-level questions give a clear recommendation.',
   },
   [ExamType.NSE]: {
     name: 'NSE',
     full: 'Nigerian Society of Engineers',
     domain: 'engineering',
+    extra:
+      'State the governing principle or formula, show calculations with units, and relate the answer to ' +
+      'safe engineering practice.',
   },
   [ExamType.ICEN]: {
     name: 'ICEN',
     full: 'Institute of Chartered Economists of Nigeria',
     domain: 'economics',
+    extra:
+      'Support answers with the relevant model or theory, state assumptions, and interpret any data or ' +
+      'regression output given. For policy questions weigh the trade-offs before concluding.',
   },
   [ExamType.NIQS]: {
     name: 'NIQS',
     full: 'Nigerian Institute of Quantity Surveyors',
     domain: 'quantity surveying and construction cost management',
+    extra:
+      'Show measurement and costing workings, and cite the contract provision or procurement rule that ' +
+      'applies (construction law, tendering, contract administration).',
   },
   [ExamType.ARCON]: {
     name: 'ARCON',
     full: 'Architects Registration Council of Nigeria',
     domain: 'architecture',
+    extra:
+      'Cite the relevant building code or contract condition (for example JCT or FIDIC) and explain the ' +
+      'decision a supervising architect should take on site.',
   },
   [ExamType.MLSCN]: {
     name: 'MLSCN',
     full: 'Medical Laboratory Science Council of Nigeria',
     domain: 'medical laboratory science',
+    extra:
+      'Describe the procedure, reagents, specimen handling and expected result, and the quality-control and ' +
+      'safety steps. Bench practicals carry the most weight, so explain how a result is recognised at the bench.',
   },
   [ExamType.PCN]: {
     name: 'PCN',
     full: 'Pharmacists Council of Nigeria',
     domain: 'pharmacy practice',
+    extra:
+      'The PCN pre-registration exam is objective and calculators are not allowed, so show dosing ' +
+      'calculations by hand. Flag drug interactions and the key counselling point for each answer.',
   },
   [ExamType.CIS]: {
     name: 'CIS',
     full: 'Chartered Institute of Stockbrokers',
-    domain: 'stockbroking, capital markets, securities trading and portfolio management',
+    domain:
+      'stockbroking, capital markets, securities trading and portfolio management',
     extra:
       'Ground answers in how the Nigerian capital market works (the Nigerian Exchange, the SEC and the ' +
       'securities laws and rules that govern dealers and issuers). Show workings for yield, return and ' +
@@ -204,7 +250,8 @@ const PROFESSIONAL_BODIES: Partial<
   [ExamType.MDCN]: {
     name: 'MDCN',
     full: 'Medical and Dental Council of Nigeria',
-    domain: 'clinical medicine, basic medical sciences and the licensing assessment for doctors',
+    domain:
+      'clinical medicine, basic medical sciences and the licensing assessment for doctors',
     extra:
       'Answer as a clinician would: give the most likely diagnosis first, then the investigation and ' +
       'management in a safe order. For single-best-answer questions say why each distractor is wrong.',
@@ -212,7 +259,8 @@ const PROFESSIONAL_BODIES: Partial<
   [ExamType.NPMCN]: {
     name: 'NPMCN',
     full: 'National Postgraduate Medical College of Nigeria',
-    domain: 'postgraduate medical specialty training (fellowship Part 1 basic sciences and Part 2 clinical)',
+    domain:
+      'postgraduate medical specialty training (fellowship Part 1 basic sciences and Part 2 clinical)',
     extra:
       'Candidates are doctors preparing for fellowship exams: go to specialist depth, cite guideline-level ' +
       'reasoning, and for clinical cases structure the answer as history, examination, investigation, ' +
@@ -230,7 +278,8 @@ const PROFESSIONAL_BODIES: Partial<
   [ExamType.WACP]: {
     name: 'WACP',
     full: 'West African College of Physicians',
-    domain: 'internal medicine, paediatrics, psychiatry, community health and related fellowship examinations',
+    domain:
+      'internal medicine, paediatrics, psychiatry, community health and related fellowship examinations',
     extra:
       'Go to specialist depth, reason from presentation to diagnosis to evidence-based management, and ' +
       'structure clinical answers the way a fellowship viva would.',
@@ -238,7 +287,8 @@ const PROFESSIONAL_BODIES: Partial<
   [ExamType.COREN]: {
     name: 'COREN',
     full: 'Council for the Regulation of Engineering in Nigeria',
-    domain: 'engineering practice, professional ethics and registration (COREN registration examination)',
+    domain:
+      'engineering practice, professional ethics and registration (COREN registration examination)',
     extra:
       'Combine technical fundamentals with the professional practice side: the COREN Act and code of ' +
       'conduct, safety and liability, and report writing. Show full working and units for calculations.',
@@ -273,7 +323,9 @@ function professionalProfile(examType: ExamType): ExamProfile | null {
   };
 }
 
-export function getExamProfile(examType?: ExamType | string | null): ExamProfile | null {
+export function getExamProfile(
+  examType?: ExamType | string | null,
+): ExamProfile | null {
   if (!examType) return null;
   const key = String(examType).toLowerCase() as ExamType;
   return PROFILES[key] ?? professionalProfile(key);
@@ -295,7 +347,9 @@ function examLabel(ctx: PromptContext): string | null {
 /** e.g. "WAEC (private candidate) · Physics · 2019" — only the parts that are known. */
 export function buildContextLine(ctx: PromptContext): string {
   const exam = examLabel(ctx);
-  const candidate = ctx.candidateType ? ` (${ctx.candidateType} candidate)` : '';
+  const candidate = ctx.candidateType
+    ? ` (${ctx.candidateType} candidate)`
+    : '';
   const parts = [
     exam ? `${exam}${candidate}` : null,
     ctx.subject ? humanize(ctx.subject) : null,
@@ -308,7 +362,10 @@ export function buildContextLine(ctx: PromptContext): string {
  * The exam-specific layer appended to a feature's base prompt. Empty when there is no context, so
  * behaviour without an exam is unchanged.
  */
-export function buildExamLayer(ctx: PromptContext, opts: { withGuidance: boolean }): string {
+export function buildExamLayer(
+  ctx: PromptContext,
+  opts: { withGuidance: boolean },
+): string {
   const line = buildContextLine(ctx);
   if (!line) return '';
   const profile = opts.withGuidance ? getExamProfile(ctx.examType) : null;
@@ -330,7 +387,10 @@ export function applyPlaceholders(text: string, ctx: PromptContext): string {
     audience: profile?.audience ?? DEFAULT_PROFILE.audience,
     examiner: profile?.examiner ?? DEFAULT_PROFILE.examiner,
   };
-  return text.replace(/\{\{\s*(exam|subject|year|audience|examiner)\s*\}\}/g, (_, k: string) => values[k]);
+  return text.replace(
+    /\{\{\s*(exam|subject|year|audience|examiner)\s*\}\}/g,
+    (_, k: string) => values[k],
+  );
 }
 
 /** The "easy to follow for ..." phrase used inside user messages (see explain service). */

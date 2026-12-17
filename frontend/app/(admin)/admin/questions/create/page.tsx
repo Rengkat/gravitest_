@@ -20,7 +20,7 @@ import {
   CANDIDATE_TYPE_CONFIG,
   isCandidateTypeExam,
 } from "@/utils/config";
-import { ALL_SUBJECTS } from "@/lib/constants/subjects";
+import { professionalQuestionTypes, subjectOptionsForExam } from "@/lib/admin/examScope";
 import * as questionsApi from "@/lib/api/questions";
 import * as passagesApi from "@/lib/api/passages";
 import { extractErrorMessage } from "@/lib/api/client";
@@ -129,10 +129,12 @@ function CreateQuestionForm() {
     setForm((p) => ({ ...p, [k]: v }));
 
   const isMcqLike = MCQ_LIKE.includes(form.type);
+  const subjectOptions = subjectOptionsForExam(form.examType);
   const availableTypes =
     form.examType && MCQ_ONLY_EXAMS.has(form.examType as ExamType)
       ? (["mcq"] as QuestionType[])
-      : (Object.keys(TYPE_CONFIG) as QuestionType[]);
+      : (form.examType && professionalQuestionTypes(form.examType)) ||
+        (Object.keys(TYPE_CONFIG) as QuestionType[]);
 
   function updateOption(idx: number, text: string) {
     const next = [...form.options];
@@ -174,7 +176,7 @@ function CreateQuestionForm() {
       const payload: questionsApi.CreateQuestionPayload = {
         examType: form.examType as ExamType,
         candidateType: isCandidateTypeExam(form.examType as ExamType)
-          ? (form.candidateType || null)
+          ? form.candidateType || null
           : null,
         subject: form.subject as any,
         year: form.year,
@@ -267,6 +269,11 @@ function CreateQuestionForm() {
                 const et = e.target.value as ExamType;
                 set("examType", et);
                 if (MCQ_ONLY_EXAMS.has(et)) set("type", "mcq");
+                // a different exam has different papers and formats: drop choices it doesn't offer
+                if (!subjectOptionsForExam(et).some((s) => s.value === form.subject))
+                  set("subject", "");
+                const allowed = professionalQuestionTypes(et);
+                if (allowed && !allowed.includes(form.type)) set("type", allowed[0]);
                 if (!isCandidateTypeExam(et)) set("candidateType", "");
               }}
               className={inputCls}>
@@ -286,7 +293,7 @@ function CreateQuestionForm() {
               onChange={(e) => set("subject", e.target.value)}
               className={inputCls}>
               <option value="">Select…</option>
-              {ALL_SUBJECTS.map((s) => (
+              {subjectOptions.map((s) => (
                 <option key={s.value} value={s.value}>
                   {s.label}
                 </option>

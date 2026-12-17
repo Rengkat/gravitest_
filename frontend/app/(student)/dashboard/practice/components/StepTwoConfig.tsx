@@ -117,12 +117,17 @@ export default function StepTwoConfig({
             <ProfessionalLevelSection
               examName={profExam.name}
               levels={profExam.levels}
+              sittings={profExam.sittings}
               value={config.professionalLevel}
               onChange={(level) => {
                 const types = levelQuestionTypes(level);
                 onUpdateConfig({
                   professionalLevel: level.id,
                   subject: undefined,
+                  // clear the previous level's pre-filled size, then apply this level's real paper size (if published)
+                  numQuestions: undefined,
+                  numTheoryQuestions: undefined,
+                  timeLimit: undefined,
                   ...(level.defaults ?? {}),
                   // keep the current format if the new level allows it
                   questionType:
